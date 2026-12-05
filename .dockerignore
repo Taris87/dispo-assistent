@@ -1,0 +1,26 @@
+# Only what the image needs enters the build context (see docker/Dockerfile).
+.git
+.github
+.venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.hypothesis
+htmlcov
+.coverage
+.coverage.*
+__pycache__
+*.py[cod]
+.env
+.env.*
+docs
+tests
+scripts
+docker
+compose.yaml
+compose.override.yaml
+RULES.md
+.pre-commit-config.yaml
+.gitleaks.toml
+.gitattributes
+.gitignore

@@ -1,0 +1,308 @@
+{% extends "layout.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import load_failed %}
+{#- Settings after mockup "Einstellungen": header with "Änderungen speichern", on the
+    left "Suche & Filter" with the corridor drawing, the values and "So wirkt der Puffer", on the
+    right the exchange and the accounts. Deviations (WP 2.8 report): number fields instead of sliders
+    (exact values, no script needed, most keys have no natural upper end); a choice "Gilt für"
+    for a vehicle or a tour (ARCHITECTURE 15); every further key in "Planung" and "Regeln" (J82);
+    a "Vorschau" button with the effect on the current candidates; no "Suchradius ohne
+    Haupttour" (stage 3, C19) and no "Mindest-Überschuss" (stage 5); no Telegram switches (J65),
+    the Telegram keys only shown; the exchange environment is shown, not switched; accounts can
+    also be deactivated and reactivated (J84, J85). No style attributes (RULES.md rule 13). -#}
+{% block title %}Einstellungen{% endblock %}
+
+{% macro number_input(row, inputmode) -%}
+{% set name = row.spec.key %}
+<div class="input-unit">
+  <input id="f-{{ name }}" class="field" type="text" name="{{ name }}" value="{{ row.value }}" inputmode="{{ inputmode }}" autocomplete="off"{% if scoped %} placeholder="wie allgemein: {{ row.inherited }}"{% endif %}{% if row.error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% else %} aria-describedby="{{ name }}-hint"{% endif %}>
+  {% if row.spec.unit %}<span class="unit">{{ row.spec.unit }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro setting_row(row) -%}
+{% set name = row.spec.key %}
+{% set kind = row.spec.kind.value %}
+<div class="setting{% if row.error %} has-error{% endif %}">
+  <div class="setting-head">
+    {% if row.editable and kind in ("WHOLE", "DECIMAL", "BOOL") %}<label class="setting-label" for="f-{{ name }}">{{ row.spec.label }}</label>
+    {% else %}<span class="setting-label" id="l-{{ name }}">{{ row.spec.label }}</span>{% endif %}
+    <span class="setting-value">{{ row.shown }}</span>
+  </div>
+  <div class="setting-meta">
+    {% if row.placeholder %}<span class="badge is-placeholder" title="Startwert ist ein Platzhalter; die offene Frage {{ row.placeholder }} entscheidet der Auftraggeber">Platzhalter · {{ row.placeholder }}</span>{% endif %}
+    {% if scoped %}<span class="badge">gilt hier: {{ row.origin }}</span>{% endif %}
+    <span>{{ row.changed }}</span>
+  </div>
+  {% if row.editable %}
+    {% if kind == "WHOLE" %}{{ number_input(row, "numeric") }}
+    {% elif kind == "DECIMAL" %}{{ number_input(row, "decimal") }}
+    {% elif kind == "BOOL" %}
+    <select id="f-{{ name }}" class="field field-short" name="{{ name }}"{% if row.error %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+      {% if scoped %}<option value=""{% if row.value == "" %} selected{% endif %}>wie allgemein: {{ row.inherited }}</option>{% endif %}
+      <option value="ja"{% if row.value == "ja" %} selected{% endif %}>ja</option>
+      <option value="nein"{% if row.value == "nein" %} selected{% endif %}>nein</option>
+    </select>
+    {% elif kind in ("WEEKDAYS", "GAP_TYPES") %}
+    <fieldset class="check-group" aria-labelledby="l-{{ name }}">
+      {% if scoped %}<label class="check check-strong"><input type="checkbox" name="{{ name }}{{ own_suffix }}" value="ja"{% if row.own %} checked{% endif %}>Eigene Auswahl (sonst wie allgemein: {{ row.inherited }})</label>{% endif %}
+      <div class="check-row">
+      {% for value, text in (weekdays if kind == "WEEKDAYS" else gap_labels) %}
+        <label class="check"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if value|string in row.value %} checked{% endif %}>{{ text }}</label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    {% elif kind == "WEIGHTS" %}
+    <div class="form-grid">
+      {% for part, text in (("detour", "Umweg"), ("revenue_per_km", "Erlös je km")) %}
+      <div class="form-field">
+        <label for="f-{{ name }}.{{ part }}">{{ text }}</label>
+        <input id="f-{{ name }}.{{ part }}" class="field" type="text" name="{{ name }}.{{ part }}" value="{{ row.value[part] }}" inputmode="decimal" autocomplete="off">
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% elif row.note %}<p class="field-hint">{{ row.note }}</p>{% endif %}
+  <p class="field-hint" id="{{ name }}-hint">{{ row.spec.help }}</p>
+  {% if row.error %}<p class="field-error" id="{{ name }}-error">{{ row.error }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro card_head(id, title, sub, icon_name, tone) -%}
+<div class="card-head">
+  <span class="card-icon is-{{ tone }}">{{ icon(icon_name, 20) }}</span>
+  <div class="card-title"><h2 id="{{ id }}">{{ title }}</h2><span class="card-sub">{{ sub }}</span></div>
+</div>
+{%- endmacro %}
+
+{% block main %}
+<header class="page-head">
+  <div class="page-title">
+    <h1>Einstellungen</h1>
+    <p class="page-sub">Suchregeln, Anbindungen und Benutzerkonten</p>
+  </div>
+  {% if rights.settings and values_section.ok %}
+  <div class="head-actions">
+    <button type="submit" form="settings-form" class="btn btn-primary">Änderungen speichern</button>
+  </div>
+  {% endif %}
+</header>
+
+{% if form_error %}<div class="form-error" role="alert">{{ icon("alert") }}<p>{{ form_error }}</p></div>{% endif %}
+
+<div class="settings-layout">
+  <div class="settings-main">
+    <section class="card settings-card rise" aria-labelledby="h-scope">
+      {{ card_head("h-scope", "Gilt für", "Allgemein für alle Fahrzeuge – einzelne Fahrzeuge und Touren können abweichen", "sliders", "orange") }}
+      {{ load_failed(options_section, reload_href) }}
+      {% if options_section.ok %}
+      <form class="scope-form" method="get" action="/einstellungen">
+        <div class="form-field">
+          <label for="f-fuer">Werte anzeigen und ändern für</label>
+          <select id="f-fuer" class="field" name="fuer" data-autosubmit>
+            {% for option in options_section.value %}<option value="{{ option.token }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-secondary" data-autosubmit-button>Anzeigen</button>
+      </form>
+      {% if scoped %}<p class="field-hint">Ein leeres Feld heißt: Hier gilt der allgemeine Wert. Eine eigene Abweichung hebt man auf, indem man das Feld leert und speichert.</p>{% endif %}
+      {% endif %}
+    </section>
+
+    {{ load_failed(values_section, reload_href) }}
+    {% if values_section.ok %}
+    <form id="settings-form" class="settings-form" method="post" action="/einstellungen" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input type="hidden" name="fuer" value="{{ target_token }}">
+      <input type="hidden" name="stand" value="{{ stand }}">
+      {{ load_failed(defaults_section, reload_href) }}
+      {% for group_view in groups %}
+      {% set group = group_view.group %}
+      <section class="card settings-card rise" aria-labelledby="h-{{ group.id }}">
+        {{ card_head("h-" ~ group.id, group.title, group.sub, "search" if group.id == "suche" else ("calendar" if group.id == "planung" else ("check" if group.id == "regeln" else "lock")), "orange" if group.id == "suche" else "blue") }}
+        {% if group.id == "suche" and corridor_km is not none and detour_km is not none %}
+        <div class="corridor-figure">
+          <svg viewBox="0 0 440 150" role="img" aria-label="Suchkorridor {{ corridor_km|round(1) }} km links und rechts der Route, Umweg bis {{ detour_km|round(1) }} km">
+            <path d="M30 118 C 120 110, 170 70, 250 62 S 370 34, 410 30" fill="none" stroke="#3B7BF0" stroke-opacity="0.25" stroke-linecap="round" stroke-width="{{ [corridor_km * 1.5 + 6, 120]|min|round|int }}"></path>
+            <path d="M30 118 C 120 110, 170 70, 250 62 S 370 34, 410 30" fill="none" stroke="#4C86F0" stroke-width="3.5" stroke-linecap="round"></path>
+            <path class="route-march" d="M30 118 C 120 110, 170 70, 250 62 S 370 34, 410 30" fill="none" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="5 13"></path>
+            {% set lift = [detour_km, 100]|min %}
+            <path d="M196 76 Q 224 {{ (76 - lift * 0.9)|round|int }} 252 62" fill="none" stroke="#F28C28" stroke-width="2.5" stroke-dasharray="4 5" stroke-linecap="round"></path>
+            <circle cx="224" cy="{{ (71 - lift * 0.45)|round|int }}" r="7" fill="#F28C28" stroke="#0E1A2B" stroke-width="2"></circle>
+            <circle cx="30" cy="118" r="7" fill="#0E1A2B" stroke="#FFFFFF" stroke-width="2.5"></circle>
+            <circle cx="410" cy="30" r="7" fill="#FFFFFF" stroke="#4C86F0" stroke-width="2.5"></circle>
+            <text x="236" y="{{ (66 - lift * 0.45)|round|int }}" font-size="11" font-weight="600" fill="#F6B97A">Umweg bis {{ detour_km|round(1)|string|replace(".0", "")|replace(".", ",") }} km</text>
+            <text x="30" y="142" font-size="11" fill="#9FB0C6">Korridor {{ corridor_km|round(1)|string|replace(".0", "")|replace(".", ",") }} km links und rechts der Route</text>
+          </svg>
+        </div>
+        {% endif %}
+        {% for row in group_view.rows %}{{ setting_row(row) }}
+        {% endfor %}
+        {% if group.id == "suche" %}
+        {% if rights.settings %}
+        <div class="preview-actions">
+          <button type="submit" class="btn btn-secondary" formaction="/einstellungen/vorschau#vorschau">{{ icon("eye") }}Vorschau für Puffer, Umweg und Korridor</button>
+          <span class="field-hint">Zeigt für die aktuellen Kandidaten, was sich ändern würde; speichert nichts.</span>
+        </div>
+        {% endif %}
+        {% if preview %}
+        <div class="preview" id="vorschau" role="status" aria-live="polite">
+          <h3>Vorschau – nichts gespeichert</h3>
+          <p class="preview-lead">{{ preview.total }} aktuelle Kandidaten mit den eingegebenen Werten geprüft.</p>
+          {% if preview.summary %}
+          <ul class="preview-summary">
+            {% for text, css in preview.summary %}<li class="{{ css }}">{{ text }}</li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="preview-lead">Für die aktuellen Kandidaten ändert sich nichts.</p>
+          {% endif %}
+          {% if preview.lines %}
+          <div class="table-wrap">
+            <table class="preview-table">
+              <thead><tr><th scope="col">Fahrzeug</th><th scope="col">Strecke</th><th scope="col">Jetzt</th><th scope="col">Mit neuem Wert</th><th scope="col">Grund</th></tr></thead>
+              <tbody>
+              {% for line in preview.lines %}
+                <tr>
+                  <td>{{ line.plate }}</td>
+                  <td>{{ line.route }}</td>
+                  <td>{{ line.status }}</td>
+                  <td class="change {{ line.change_class }}">{{ line.change }}</td>
+                  <td>{{ line.reasons|join(" · ") or "–" }}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+          <p class="field-hint">Routen nur aus dem Routen-Speicher, ohne neue Abfrage; „offen“ heißt: Erst der nächste Suchlauf rechnet die Route. Aufgehobene Abweichungen zeigt die Vorschau nicht.</p>
+        </div>
+        {% endif %}
+        <div class="buffer-box">
+          <span class="buffer-title">So wirkt der Puffer</span>
+          {% if buffer %}
+          <div class="buffer-bar">
+            <span class="buffer-unload">Entladung bis {{ buffer.unloaded }}</span>
+            <span class="buffer-gap">Puffer {{ buffer.buffer }}</span>
+            <span class="buffer-next">Rückfahrt ab {{ buffer.start }}</span>
+          </div>
+          <span class="field-hint">Beispiel: nächste offene Rückfahrt von {{ buffer.plate }}.</span>
+          {% else %}
+          <p class="field-hint">Noch keine offene Rückfahrt mit bekannter Entladezeit.</p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="settings-side">
+    <section class="card settings-card rise delay-1" aria-labelledby="h-exchange">
+      {{ card_head("h-exchange", "Frachtbörse", "Schnittstelle der Frachtbörse – nur lesen", "route", "blue") }}
+      <div class="env-pills" role="group" aria-label="Umgebung, nur Anzeige">
+        <span class="env-pill{% if exchange.is_mock %} is-on{% endif %}"{% if exchange.is_mock %} aria-current="true"{% endif %}>Testdaten</span>
+        <span class="env-pill{% if not exchange.is_mock %} is-on{% endif %}"{% if not exchange.is_mock %} aria-current="true"{% endif %}>Frachtbörse</span>
+      </div>
+      <p class="note-warn"><strong>!</strong> Produktivbetrieb erst nach unterschriebener Nutzungsvereinbarung mit dem Betreiber der Frachtbörse. Umschalten nur in der Konfiguration auf dem Server.</p>
+      <dl class="facts">
+        <div><dt>Anbindung</dt><dd>{{ exchange.provider }}</dd></div>
+        <div><dt>Zugangsdaten</dt><dd>{{ "nicht nötig" if exchange.is_mock else "auf dem Server hinterlegt" }}</dd></div>
+        {% if exchange_section.ok %}<div><dt>Letzter Suchlauf</dt><dd>{{ exchange.last_run or "noch keiner" }}</dd></div>{% endif %}
+      </dl>
+      {{ load_failed(exchange_section, reload_href) }}
+      {% if exchange.test %}<p class="test-result {{ 'is-ok' if exchange.test_ok else 'is-bad' }}" role="status">{{ exchange.test }}</p>{% endif %}
+      {% if rights.settings %}
+      <form method="post" action="/einstellungen/exchange">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <button type="submit" class="btn btn-secondary btn-wide">Verbindung testen</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="card settings-card rise delay-2" aria-labelledby="h-users">
+      {{ card_head("h-users", "Benutzerkonten", "Alle Konten haben dieselben Rechte", "lock", "green") }}
+      {% if account_error %}<div class="form-error" role="alert">{{ icon("alert") }}<p>{{ account_error }}</p></div>{% endif %}
+      {{ load_failed(accounts_section, reload_href) }}
+      {% for account in account_views %}
+      <div class="account{% if not account.is_active %} is-inactive{% endif %}">
+        <span class="account-avatar" aria-hidden="true">{{ account.initials }}</span>
+        <span class="account-text">
+          <span class="account-name">{{ account.username }}{% if account.is_self %} <span class="account-self">(du)</span>{% endif %}</span>
+          <span class="account-sub">{{ account.display_name }} · {{ account.state }}{% if account.has_telegram %} · mit Telegram{% endif %}</span>
+        </span>
+        <span class="account-actions">
+          {% if account.is_active %}
+            {% if rights.reset %}<a class="link-btn" href="/einstellungen/konten/{{ account.id }}/passwort#konto">Passwort zurücksetzen</a>{% endif %}
+            {% if rights.deactivate and not account.is_self %}
+            <details class="confirm-inline">
+              <summary class="link-btn is-danger">Deaktivieren</summary>
+              <form method="post" action="/einstellungen/konten/{{ account.id }}/deaktivieren">
+                <input type="hidden" name="csrf_token" value="{{ csrf }}">
+                <span class="field-hint">Alle Sitzungen enden sofort.</span>
+                <button type="submit" class="btn btn-small btn-danger">Ja, deaktivieren</button>
+              </form>
+            </details>
+            {% endif %}
+          {% elif rights.create %}
+            <a class="link-btn" href="/einstellungen/konten/{{ account.id }}/passwort#konto">Wieder aktivieren</a>
+          {% endif %}
+        </span>
+      </div>
+      {% endfor %}
+
+      {% if account_form %}
+      {% set e = account_form.errors %}
+      <form class="account-form" id="konto" method="post" action="{{ account_form.action }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <h3>{{ account_form.title }}</h3>
+        {% if account_form.kind == "neu" %}
+        {% for name, label, hint in (("username", "Benutzername", "Zum Anmelden; Groß- und Kleinschreibung zählt nicht"), ("display_name", "Anzeigename der neuen Person", "Nur für eine neue Person"), ("telegram_user_id", "Telegram-Nutzer-ID (optional)", "Gehört sie zu einer Person ohne Konto, bekommt diese das Konto")) %}
+        {% if name == "display_name" %}
+        <div class="form-field{% if e.get('person') %} has-error{% endif %}">
+          <label for="f-person">Person</label>
+          <select id="f-person" class="field" name="person"{% if e.get('person') %} aria-invalid="true" aria-describedby="person-error"{% endif %}>
+            <option value="neu">Neue Person (Rolle Admin)</option>
+            {% for value, text in account_form.persons %}<option value="{{ value }}"{% if account_form.values.get('person') == value %} selected{% endif %}>{{ text }} (Admin ohne Konto)</option>
+            {% endfor %}
+          </select>
+          {% if e.get('person') %}<p class="field-error" id="person-error">{{ e['person'] }}</p>{% endif %}
+        </div>
+        {% endif %}
+        <div class="form-field{% if e.get(name) %} has-error{% endif %}">
+          <label for="f-{{ name }}">{{ label }}</label>
+          <input id="f-{{ name }}" class="field" type="text" name="{{ name }}" value="{{ account_form.values.get(name, '') }}" autocomplete="off"{% if name == 'telegram_user_id' %} inputmode="numeric"{% endif %}{% if e.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% else %} aria-describedby="{{ name }}-hint"{% endif %}>
+          <p class="field-hint" id="{{ name }}-hint">{{ hint }}</p>
+          {% if e.get(name) %}<p class="field-error" id="{{ name }}-error">{{ e[name] }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% for name, label in (("password", "Neues Passwort" if account_form.kind != "neu" else "Passwort"), ("password_repeat", "Passwort wiederholen")) %}
+        <div class="form-field{% if e.get(name) %} has-error{% endif %}">
+          <label for="f-{{ name }}">{{ label }}</label>
+          <input id="f-{{ name }}" class="field" type="password" name="{{ name }}" value="" autocomplete="new-password"{% if e.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+          {% if name == "password" %}<p class="field-hint">Mindestens 12 Zeichen; der Person persönlich weitergeben.</p>{% endif %}
+          {% if e.get(name) %}<p class="field-error" id="{{ name }}-error">{{ e[name] }}</p>{% endif %}
+        </div>
+        {% endfor %}
+        {% if account_form.kind == "passwort" %}<p class="field-hint">Alle Sitzungen dieses Kontos enden; eine Sperre nach Fehlversuchen wird aufgehoben.</p>{% endif %}
+        <div class="form-actions">
+          <a class="btn btn-secondary" href="/einstellungen">Abbrechen</a>
+          <button type="submit" class="btn btn-primary">{{ {"neu": "Konto anlegen", "passwort": "Passwort setzen", "aktivieren": "Wieder aktivieren"}[account_form.kind] }}</button>
+        </div>
+      </form>
+      {% elif rights.create %}
+      <a class="btn btn-dashed" href="/einstellungen/konten/neu#konto">{{ icon("plus", 16) }}Konto hinzufügen</a>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+{% if toast %}
+<div class="toast" role="status">
+  <span class="toast-icon">{{ icon("check", 16) }}</span>{{ toast }}
+</div>
+{% endif %}
+{% endblock %}

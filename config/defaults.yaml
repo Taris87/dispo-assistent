@@ -1,0 +1,154 @@
+# Startwerte der fachlichen Einstellungen (ARCHITECTURE 15, DATA_MODEL 3.13).
+#
+# Diese Datei wird beim ersten Start gelesen (python -m dispo_assistent.bootstrap) und schreibt je
+# Schluessel eine GLOBAL-Zeile in die Tabelle settings. Danach gilt nur noch die Datenbank;
+# Aenderungen laufen ueber die Web-App, Seite Einstellungen (versioniert, mit Audit; J82), nicht
+# ueber diese Datei.
+#
+# platzhalter: true  bedeutet: Der Wert ist eine Annahme der Entwicklung, die offene Frage
+# (OPEN_QUESTIONS) ist in "frage" genannt und der Wert muss vom Auftraggeber bestaetigt werden.
+# platzhalter: false bedeutet: Der Wert ist entschieden (Verweis in "frage" auf J...).
+
+settings:
+  search.interval_min:
+    value: 30
+    platzhalter: true
+    frage: C11
+    kommentar: Takt der Suche je Haupttour in Minuten
+
+  search.horizon_days:
+    value: 7
+    platzhalter: false
+    frage: J23
+    kommentar: Suchhorizont in Tagen
+
+  planning.target_days:
+    value: 3
+    platzhalter: false
+    frage: J24
+    kommentar: Planungsziel in Tagen im Voraus
+
+  planning.working_days:
+    value: [1, 2, 3, 4, 5]
+    platzhalter: false
+    frage: J24
+    kommentar: Einsatztage Montag bis Freitag (ISO-Wochentage)
+
+  planning.workday_min:
+    value: 480
+    platzhalter: true
+    frage: C17
+    kommentar: Laenge des Arbeitstags in Minuten ab dem ersten Stopp des Tages (Beispielwert 8 h, E5); Ueberstunden sind moeglich, Ueberschreitung ergibt einen Prueffall (J73)
+
+  planning.min_remaining_min:
+    value: 240
+    platzhalter: true
+    frage: C18
+    kommentar: Mindest-Restzeit am Tag fuer eine weitere Tour in Minuten (Beispielwert 4 h, E5); darunter wird weiter vorgeschlagen, als Prueffall (J73)
+
+  gaps.default_types:
+    value: [RUECKFAHRT, ZULADUNG]
+    platzhalter: true
+    frage: C12
+    kommentar: Standard-Lueckentypen; Vorschlag Rueckfahrt und Zuladung
+
+  gaps.start_buffer_min:
+    value: 30
+    platzhalter: true
+    frage: C1
+    kommentar: Puffer nach dem Ende des Entladefensters, ab dem die Rueckfahrt beginnt, in Minuten
+
+  search.area_radius_km:
+    value: 50
+    platzhalter: true
+    frage: C13
+    kommentar: Radius des Umkreis-Paars in km
+
+  corridor.max_distance_km:
+    value: 30
+    platzhalter: true
+    frage: C14
+    kommentar: Hoechstabstand von Lade- und Entladeort zur Lueckenlinie in km
+
+  detour.max_km:
+    value: 100
+    platzhalter: true
+    frage: C9
+    kommentar: Hoechster Umweg in km
+
+  detour.max_percent:
+    value: 25
+    platzhalter: true
+    frage: C9
+    kommentar: Hoechster Umweg in Prozent der Lueckenstrecke
+
+  time.pickup_buffer_min:
+    value: 60
+    platzhalter: true
+    frage: C1
+    kommentar: Puffer vor Ladeschluss in Minuten
+
+  time.delivery_buffer_min:
+    value: 60
+    platzhalter: true
+    frage: C1
+    kommentar: Puffer vor Lieferschluss in Minuten
+
+  notify.results_per_run:
+    value: 3
+    platzhalter: true
+    frage: C15
+    kommentar: Beste N Treffer je Kennzeichen und Suchlauf
+
+  rank.weights:
+    value:
+      detour: 0.5
+      revenue_per_km: 0.5
+    platzhalter: true
+    frage: C7
+    kommentar: Gewichte der Rangfolge; Umweg und Erloes je km gleich gewichtet
+
+  rules.exclude_dangerous_goods:
+    value: true
+    platzhalter: true
+    frage: B6
+    kommentar: Gefahrgut ausschliessen, bis ADR-Ausruestung geklaert ist (C2)
+
+  rules.height_check_cm:
+    value: 200
+    platzhalter: true
+    frage: C3
+    kommentar: Hoehe in cm, ab der ein Pruefhinweis entsteht
+
+  telegram.fields:
+    value:
+      - gap_type
+      - pickup_location
+      - delivery_location
+      - pickup_window
+      - delivery_window
+      - weight_kg
+      - loading_meters
+      - body_type
+      - price
+      - revenue_per_km
+      - detour_km
+      - routing_source
+      - review_hints
+      - offer_reference
+      - approach_km
+    platzhalter: true
+    frage: A11
+    kommentar: Felder je Nachricht nach ARCHITECTURE 9; Freigabe durch die Frachtboerse offen
+
+  telegram.after_loading_day:
+    value: STEHEN_LASSEN
+    platzhalter: false
+    frage: J35
+    kommentar: Nachrichten bleiben nach dem Ladetag stehen; Zulaessigkeit bei der Frachtboerse erfragt
+
+  routing.cache_ttl_hours:
+    value: 24
+    platzhalter: true
+    frage: E2
+    kommentar: Gueltigkeit des Routing-Caches in Stunden; mit den ORS-Abrufzahlen abstimmen

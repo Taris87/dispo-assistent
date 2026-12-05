@@ -1,0 +1,19 @@
+DE	20095	Hamburg Altstadt	Hamburg	HH		00	Hamburg, Freie und Hansestadt	02000	53.5503	9.9931	6
+DE	20457	Hamburg HafenCity	Hamburg	HH		00	Hamburg, Freie und Hansestadt	02000	53.5416	9.9950	6
+DE	80331	München	Bayern	BY	Oberbayern	091	Landeshauptstadt München	09162	48.1345	11.5713	6
+DE	10115	Berlin Mitte	Berlin	BE		00	Berlin, Stadt	11000	52.5323	13.3846	6
+DE	50667	Köln	Nordrhein-Westfalen	NW	Regierungsbezirk Köln	053	Köln, Stadt	05315	50.9381	6.9542	6
+DE	60311	Frankfurt am Main	Hessen	HE	Regierungsbezirk Darmstadt	064	Frankfurt am Main, Stadt	06412	50.1115	8.6812	6
+DE	70173	Stuttgart	Baden-Württemberg	BW	Regierungsbezirk Stuttgart	081	Stuttgart, Stadt	08111	48.7784	9.1800	6
+DE	40213	Düsseldorf	Nordrhein-Westfalen	NW	Regierungsbezirk Düsseldorf	051	Düsseldorf, Stadt	05111	51.2254	6.7763	6
+DE	04109	Leipzig	Sachsen	SN		00	Leipzig, Stadt	14713	51.3397	12.3731	6
+DE	30159	Hannover	Niedersachsen	NI		00	Region Hannover	03241	52.3744	9.7386	6
+DE	90402	Nürnberg	Bayern	BY	Mittelfranken	095	Nürnberg	09564	49.4521	11.0767	6
+DE	28195	Bremen	Bremen	HB		00	Bremen, Stadt	04011	53.0758	8.8072	6
+DE	44135	Dortmund	Nordrhein-Westfalen	NW	Regierungsbezirk Arnsberg	059	Dortmund, Stadt	05913	51.5136	7.4653	6
+DE	48143	Münster	Nordrhein-Westfalen	NW	Regierungsbezirk Münster	055	Münster, Stadt	05515	51.9625	7.6256	6
+DE	49074	Osnabrück	Niedersachsen	NI		00	Osnabrück, Stadt	03404	52.2799	8.0472	6
+DE	42103	Wuppertal	Nordrhein-Westfalen	NW	Regierungsbezirk Düsseldorf	051	Wuppertal, Stadt	05124	51.2562	7.1508	6
+DE	06108	Halle (Saale)	Sachsen-Anhalt	ST		00	Halle (Saale), Stadt	15002	51.4828	11.9697	6
+DE	85049	Ingolstadt	Bayern	BY	Oberbayern	091	Ingolstadt, Stadt	09161	48.7651	11.4237	6
+DE	34117	Kassel	Hessen	HE	Regierungsbezirk Kassel	064	Kassel, Stadt	06611	51.3127	9.4797	6

@@ -1,0 +1,61 @@
+{
+  "id": "MOCK-0007",
+  "creationDateTime": "2026-12-06T15:00:00Z",
+  "customer": {
+    "id": 900007,
+    "name": "TEST-Anbieter 07",
+    "taxId": "XX000000007"
+  },
+  "deeplink": "https://mock.exchange.test/freight/MOCK-0007",
+  "trackable": false,
+  "acceptQuotes": false,
+  "vehicleProperties": {
+    "body": [
+      "CURTAIN_SIDER",
+      "BOX"
+    ],
+    "type": [
+      "VEHICLE_UP_TO_3_5_T"
+    ],
+    "equipment": [
+      "TAIL_LIFT"
+    ]
+  },
+  "freightDescription": "TEST Maschine, Hebebühne nötig",
+  "loadingPlaces": [
+    {
+      "loadingType": "LOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Halle (Saale)",
+        "country": "DE",
+        "postalCode": "06108",
+        "geocoded": false
+      },
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    },
+    {
+      "loadingType": "UNLOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Ingolstadt",
+        "country": "DE",
+        "postalCode": "85049",
+        "geocoded": false
+      },
+      "startTime": "14:00",
+      "endTime": "18:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    }
+  ],
+  "length_m": 1.6,
+  "weight_t": 0.5,
+  "price": {
+    "amount": 450.0,
+    "currency": "EUR"
+  }
+}

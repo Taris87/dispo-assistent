@@ -1,0 +1,144 @@
+{% extends "layout.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import load_failed, unknown %}
+{% from "offer_parts.html" import decision_form, offer_status, rejection_forms, value with context %}
+{#- The dashboard after mockup "Uebersicht" (E1, J68). Deviations (WP 2.4 report): no
+    tiles "Überschuss" (stage 5) and "Annahmequote" (stage 3); the decisions are "Übernehme ich" and
+    "Ablehnen" (J29, J30); cards show revenue per km instead of the surplus; "Zur Planung" leads to
+    the main tours until the planning page (stage 3); the tile shows hits found per hour instead of
+    the mockup's sample bars; no "Beispieldaten" chip. WP 2.7: a hint per tour with held-back hits
+    (J79) below the waiting offers, which the mockup does not have.
+    Phone (WP 2.9, "Mobil-Uebersicht"): the header in navy with the brand, both tiles side by
+    side, "Warten auf Entscheidung" first, then "Fahrzeuge heute" and the rings; on a PC the
+    vehicles stay on the left (order in app.css). -#}
+{% block title %}Übersicht{% endblock %}
+{% block main %}
+<header class="page-head is-hero">
+  <span class="page-brand"><span class="brand-mark">{{ icon("truck", 18) }}</span>Dispo-Assistent</span>
+  <div class="page-title">
+    <p class="page-date">{{ date_line }}</p>
+    <h1>{{ greeting }}</h1>
+  </div>
+  {% if search_line %}
+  <div class="head-actions">
+    <span class="state-chip"><span class="pulse-dot" aria-hidden="true"></span>{{ search_line }}</span>
+  </div>
+  {% endif %}
+</header>
+
+<div class="kpi-grid">
+  <section class="card kpi rise lift" aria-labelledby="kpi-open">
+    <div class="kpi-head"><span id="kpi-open" class="kpi-label">Offene Angebote</span><span class="kpi-icon is-blue">{{ icon("inbox", 16) }}</span></div>
+    {% if waiting %}
+    <div class="kpi-value-row"><span class="kpi-value">{{ waiting.total }}</span><span class="kpi-note is-good">+{{ waiting.new_today }} heute</span></div>
+    <div class="spark" aria-label="Treffer je Stunde, letzte 12 Stunden" role="img">
+      {% for level, recent in spark %}<span class="spark-bar h{{ level }}{% if recent %} is-recent{% endif %}"></span>{% endfor %}
+    </div>
+    {% else %}{{ load_failed(waiting_section, reload_href) }}{% endif %}
+  </section>
+  <section class="card kpi rise lift delay-1" aria-labelledby="kpi-coverage">
+    <div class="kpi-head"><span id="kpi-coverage" class="kpi-label">Abdeckung {% if tile %}{{ tile.target_days }} Tage{% endif %} im Voraus</span><span class="kpi-icon is-orange">{{ icon("calendar", 16) }}</span></div>
+    {% if tile %}
+    <div class="kpi-value-row"><span class="kpi-value">{% if tile.percent is not none %}{{ tile.percent }} %{% else %}–{% endif %}</span><span class="kpi-note">Ziel 100 %</span></div>
+    <div class="coverage-bars">
+      {% for plate, percent in tile.bars %}<progress class="coverage-bar" max="100" value="{{ percent }}" title="{{ plate }}: {{ percent }} %">{{ percent }} %</progress>{% endfor %}
+    </div>
+    {% else %}{{ load_failed(coverage_section, reload_href) }}{% endif %}
+  </section>
+</div>
+
+<div class="dash-row">
+  <section class="card dash-waiting rise delay-2" aria-labelledby="waiting-title">
+    <div class="section-head">
+      <h2 id="waiting-title">Warten auf Entscheidung</h2>
+      {% if waiting %}<span class="count-badge">{{ waiting.total }}</span>{% endif %}
+    </div>
+    {{ load_failed(waiting_section, reload_href) }}
+    {{ load_failed(followup_section, reload_href) }}
+    {% if followup %}
+    <article class="wait-card is-question rise" aria-label="Nachfrage zur Ablehnung">
+      <div class="wait-top">
+        <div class="wait-text"><span class="wait-route">{{ followup.line.route }}</span><span class="wait-sub">{{ followup.line.plate }} · Abgelehnt</span></div>
+      </div>
+      {{ rejection_forms(followup.line, followup.question, "uebersicht") }}
+    </article>
+    {% endif %}
+    {% for line in cards %}
+    <article class="wait-card rise">
+      <div class="wait-top">
+        <div class="wait-text"><span class="wait-route">{{ line.route }}</span><span class="wait-sub">{{ line.plate }} · {{ value(line.when, "Ladezeit fehlt im Angebot") }}</span></div>
+        <span class="wait-chips">{{ offer_status(line) }}</span>
+      </div>
+      <div class="wait-facts">
+        <span>Preis <strong>{{ value(line.price, "Preis fehlt im Angebot") }}</strong></span>
+        <span>{{ line.distance_label }} <strong>{{ value(line.distance) }}</strong></span>
+        <span>Erlös je km <strong>{{ value(line.per_km) }}</strong></span>
+      </div>
+      {{ decision_form(line, "uebersicht") }}
+    </article>
+    {% else %}
+    {% if waiting_section.ok %}<p class="empty-note">Nichts offen. Neue Treffer erscheinen hier nach dem nächsten Suchlauf.</p>{% endif %}
+    {% endfor %}
+    {{ load_failed(held_section, reload_href) }}
+    {% for item in held %}
+    <p class="held-note">{{ item.plate }}: {{ item.count }} weitere Treffer zurückgestellt · <a href="/touren?tour={{ item.tour_id }}">Mehr anzeigen an der Haupttour →</a></p>
+    {% endfor %}
+    <a class="section-link is-center" href="/angebote">Alle Angebote ansehen{% if waiting and waiting.total > cards|length %} ({{ waiting.total - cards|length }} weitere offen){% endif %} →</a>
+  </section>
+
+  <section class="card dash-vehicles rise delay-1" aria-labelledby="vehicles-today">
+    <div class="section-head">
+      <h2 id="vehicles-today">Fahrzeuge heute</h2>
+      <a class="section-link" href="/touren">Zu den Haupttouren →</a>
+    </div>
+    {{ load_failed(vehicles_section, reload_href) }}
+    {% if vehicles %}
+    <div class="today-list">
+    {% for v in vehicles %}
+    <article class="today rise lift">
+      <span class="plate"><span class="plate-country">D</span><span class="plate-text">{{ v.plate }}</span></span>
+      <div class="today-main">
+        <div class="today-route"><span class="today-title">{{ v.route }}</span><span class="today-type">{{ v.vehicle }}</span></div>
+        {% if v.progress is not none %}<progress class="tour-progress" max="100" value="{{ v.progress }}">{{ v.progress }} %</progress>{% endif %}
+        <span class="today-sub">{{ v.eta }} · {{ v.gap }}</span>
+      </div>
+      <span class="status-chip {{ v.state_css }}">{{ v.state }}</span>
+      <span class="today-offers">{{ v.waiting }}</span>
+    </article>
+    {% endfor %}
+    </div>
+    {% elif vehicles_section.ok %}
+    <p class="empty-note">Kein aktives Fahrzeug. Fahrzeuge legt der Admin unter „Fahrzeuge“ an.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card dash-coverage rise delay-2" aria-labelledby="coverage-title">
+  <div class="section-head is-stacked">
+    <h2 id="coverage-title">Abdeckung je Fahrzeug</h2>
+    <p class="section-sub">Fest geplante Tage von den nächsten {% if tile %}{{ tile.target_days }}{% else %}{{ unknown() }}{% endif %} Einsatztagen</p>
+  </div>
+  {{ load_failed(coverage_section, reload_href) }}
+  <div class="ring-grid">
+    {% for ring in rings %}
+    <div class="ring-item">
+      <div class="ring">
+        <svg viewBox="0 0 72 72" width="88" height="88" aria-hidden="true" focusable="false">
+          <circle cx="36" cy="36" r="28" fill="none" stroke="#EEF1F5" stroke-width="8"></circle>
+          <circle class="ring-value {{ ring.css }}" cx="36" cy="36" r="28" fill="none" stroke-width="8" stroke-dasharray="175.9" stroke-dashoffset="{{ ring.offset }}" transform="rotate(-90 36 36)"></circle>
+        </svg>
+        <span class="ring-label">{% if ring.percent is not none %}{{ ring.percent }} %{% else %}–{% endif %}</span>
+      </div>
+      <span class="ring-plate">{{ ring.plate }}</span>
+      <span class="ring-days">{{ ring.days }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if toast %}
+<div class="toast" role="status">
+  <span class="toast-icon">{{ icon("check", 16) }}</span>{{ toast }}
+</div>
+{% endif %}
+{% endblock %}

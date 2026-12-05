@@ -1,0 +1,58 @@
+{
+  "id": "MOCK-0013",
+  "creationDateTime": "2026-12-06T15:00:00Z",
+  "customer": {
+    "id": 900013,
+    "name": "TEST-Anbieter 13",
+    "taxId": "XX000000013"
+  },
+  "deeplink": "https://mock.exchange.test/freight/MOCK-0013",
+  "trackable": false,
+  "acceptQuotes": false,
+  "vehicleProperties": {
+    "body": [
+      "BOX",
+      "CURTAIN_SIDER"
+    ],
+    "type": [
+      "VEHICLE_UP_TO_3_5_T"
+    ]
+  },
+  "freightDescription": "TEST Stahlteile, 2,4 t",
+  "loadingPlaces": [
+    {
+      "loadingType": "LOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Dortmund",
+        "country": "DE",
+        "postalCode": "44135",
+        "geocoded": false
+      },
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    },
+    {
+      "loadingType": "UNLOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Bremen",
+        "country": "DE",
+        "postalCode": "28195",
+        "geocoded": false
+      },
+      "startTime": "14:00",
+      "endTime": "18:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    }
+  ],
+  "length_m": 2.0,
+  "weight_t": 2.4,
+  "price": {
+    "amount": 410.0,
+    "currency": "EUR"
+  }
+}

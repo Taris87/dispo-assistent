@@ -1,0 +1,211 @@
+[project]
+name = "dispo-assistent"
+version = "0.1.0"
+description = "Read-only dispatch assistant: searches freight exchange offers along accepted main tours and shows matches in a web app."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1",
+    "fastapi>=0.165.0",
+    "geoalchemy2>=0.21.0",
+    "httpx2>=2.17.0",
+    "jinja2>=3.1",
+    "psycopg[binary]>=3.3.9",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "python-telegram-bot>=22.8",
+    "pyyaml>=6.0.4",
+    "sqlalchemy[asyncio]>=2.1.9",
+    "structlog>=26.1.0",
+    "tzdata>=2026.6",
+    "uuid6>=2025.0.1",
+    "uvicorn>=0.55.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------------------
+# Ruff: lint and format
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W",    # pycodestyle
+  "F",         # pyflakes
+  "I",         # isort
+  "N",         # pep8-naming
+  "UP",        # pyupgrade
+  "B",         # bugbear
+  "C4",        # comprehensions
+  "SIM",       # simplify
+  "RUF",       # ruff-specific
+  "PTH",       # use pathlib
+  "T20",       # no print in library code
+  "DTZ",       # timezone-aware datetimes only
+  "ASYNC",     # async pitfalls
+  "PIE",       # misc lints
+  "RET",       # return statements
+  "ISC",       # implicit string concatenation
+  "PGH",       # blanket noqa / type: ignore
+  "ARG",       # unused arguments
+  "S",         # bandit security checks
+  "ERA",       # commented-out code
+]
+ignore = [
+  "ISC001",    # conflicts with the formatter
+]
+# German typography in Telegram texts: the en dash in time windows such as 06:00–08:00.
+allowed-confusables = ["–"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "ARG001", "ARG002"]
+"scripts/**" = ["T201", "S603"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dispo_assistent"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+# ---------------------------------------------------------------------------
+# mypy: strict everywhere
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["src", "tests", "scripts", "migrations"]
+mypy_path = ["scripts"]
+plugins = ["pydantic.mypy"]
+
+# ---------------------------------------------------------------------------
+# pytest and coverage
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+addopts = "-ra --strict-markers --strict-config --import-mode=importlib --cov --cov-report=term-missing"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+markers = [
+  "geo: needs a PostGIS database (TEST_DATABASE_URL)",
+  "integration: needs PostgreSQL (TEST_DATABASE_URL)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["dispo_assistent", "scripts"]
+# SQLAlchemy's asyncio layer switches greenlets; without this, code that runs in the server
+# thread of the web tests (TestClient) is not measured after its first database call.
+concurrency = ["thread", "greenlet"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "if __name__ == .__main__.:",
+  "raise NotImplementedError",
+  '^\s*\.\.\.$',
+]
+
+# ---------------------------------------------------------------------------
+# import-linter: module boundaries from ARCHITECTURE.md section 4.2
+# ---------------------------------------------------------------------------
+[tool.importlinter]
+root_package = "dispo_assistent"
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "core imports no other dispo_assistent module (ARCHITECTURE 4.2)"
+type = "forbidden"
+source_modules = ["dispo_assistent.core"]
+forbidden_modules = [
+  "dispo_assistent.db",
+  "dispo_assistent.settings",
+  "dispo_assistent.geo",
+  "dispo_assistent.exchange",
+  "dispo_assistent.vehicles",
+  "dispo_assistent.tours",
+  "dispo_assistent.search",
+  "dispo_assistent.offers",
+  "dispo_assistent.matching",
+  "dispo_assistent.routing",
+  "dispo_assistent.economics",
+  "dispo_assistent.telegram",
+  "dispo_assistent.persons",
+  "dispo_assistent.audit",
+  "dispo_assistent.worker",
+  "dispo_assistent.api",
+  "dispo_assistent.web",
+]
+
+[[tool.importlinter.contracts]]
+name = "domain core stays pure: tours, search, matching, economics use only core and *.schemas (ARCHITECTURE 4.2, rule 7)"
+type = "forbidden"
+source_modules = [
+  "dispo_assistent.tours",
+  "dispo_assistent.search",
+  "dispo_assistent.matching",
+  "dispo_assistent.economics",
+]
+forbidden_modules = [
+  "dispo_assistent.db",
+  "dispo_assistent.telegram",
+  "dispo_assistent.exchange",
+  "dispo_assistent.worker",
+  "dispo_assistent.api",
+  "dispo_assistent.routing",
+  "dispo_assistent.geo",
+  "dispo_assistent.settings",
+  "dispo_assistent.vehicles",
+  "dispo_assistent.offers",
+  "dispo_assistent.persons",
+  "dispo_assistent.audit",
+  "dispo_assistent.web",
+]
+ignore_imports = [
+  "dispo_assistent.tours.** -> dispo_assistent.*.schemas",
+  "dispo_assistent.search.** -> dispo_assistent.*.schemas",
+  "dispo_assistent.matching.** -> dispo_assistent.*.schemas",
+  "dispo_assistent.economics.** -> dispo_assistent.*.schemas",
+  # Table definitions (DATA_MODEL 7) need the declarative base; a base is not a session.
+  "dispo_assistent.tours.models -> dispo_assistent.db.base",
+  "dispo_assistent.search.models -> dispo_assistent.db.base",
+  "dispo_assistent.matching.models -> dispo_assistent.db.base",
+  "dispo_assistent.economics.models -> dispo_assistent.db.base",
+]
+unmatched_ignore_imports_alerting = "warn"
+
+[[tool.importlinter.contracts]]
+name = "layers: api, web and telegram handlers -> worker -> services and adapters -> db -> core (ARCHITECTURE 4.2)"
+type = "layers"
+layers = [
+  "dispo_assistent.api : dispo_assistent.web : dispo_assistent.telegram.handlers",
+  "dispo_assistent.worker",
+  "dispo_assistent.exchange : dispo_assistent.routing : dispo_assistent.vehicles : dispo_assistent.tours : dispo_assistent.search : dispo_assistent.offers : dispo_assistent.matching : dispo_assistent.economics : dispo_assistent.settings : dispo_assistent.geo : dispo_assistent.persons : dispo_assistent.audit",
+  "dispo_assistent.db",
+  "dispo_assistent.core",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.27",
+    "import-linter>=2.17",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+]

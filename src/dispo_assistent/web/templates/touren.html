@@ -1,0 +1,285 @@
+{% extends "layout.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import load_failed, unknown %}
+{% from "tour_parts.html" import tour_map_svg %}
+{#- Main tours after mockup "Touren": header with "Neue Haupttour", the form above, the
+    list of tours on the left, the selected tour on the right with map, "Ablauf" and the hits
+    along the route; vehicles without a main tour as dashed cards. Deviations (WP 2.3 report):
+    creation by offer number first, the form as fallback (WP 2.3); no freight price and no buffer
+    field in the form (settings); the map is an own drawing without tiles (E2); hits show the
+    price of the offer instead of the surplus (stage 5); the gap choice, "Ändern" and "Stornieren"
+    of WP 2.3 are added to the detail. -#}
+{% block title %}Haupttouren{% endblock %}
+{% block main %}
+<header class="page-head">
+  <div class="page-title">
+    <h1>Haupttouren</h1>
+    <p class="page-sub">Bestätigte Aufträge – entlang dieser Routen sucht das System nach Zu- und Rückladungen</p>
+  </div>
+  <div class="head-actions">
+    {% if finished %}<a class="btn btn-secondary" href="/touren">Nur geplante zeigen</a>
+    {% else %}<a class="btn btn-secondary" href="/touren?alle=1">Auch beendete zeigen</a>{% endif %}
+    {% if rights.create %}<a class="btn btn-primary" href="/touren/neu"{% if new %} aria-current="page"{% endif %}>{{ icon("plus") }}Neue Haupttour</a>{% endif %}
+  </div>
+</header>
+
+{% if new %}
+<section class="card form-card rise" aria-labelledby="new-tour-title">
+  <div class="form-head">
+    <h2 id="new-tour-title">Neue Haupttour anlegen</h2>
+    <span class="form-lead">Nach dem Bestätigen startet die Suche entlang der Route sofort.</span>
+  </div>
+  <ol class="stepper" aria-label="Schritte">
+    <li class="{{ 'is-current' if new.step == 'nummer' else 'is-done' }}">Angebotsnummer</li>
+    <li class="{{ 'is-current' if new.step == 'formular' else '' }}">Fahrzeug wählen und Stopps prüfen</li>
+    <li>Bestätigen</li>
+  </ol>
+  {% if new.step == "nummer" %}
+  <form class="lookup-form" method="post" action="/touren/abruf" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="form-field{% if new.message %} has-error{% endif %}">
+      <label for="f-angebot">Angebotsnummer aus der Frachtbörse</label>
+      <div class="lookup-row">
+        <input id="f-angebot" class="field" type="text" name="angebot" value="{{ new.number }}" placeholder="z. B. MOCK-0001" autocomplete="off"{% if new.message %} aria-invalid="true" aria-describedby="angebot-error"{% endif %}>
+        <button type="submit" class="btn btn-primary">{{ icon("search") }}Angebot abrufen</button>
+      </div>
+      {% if new.message %}<p class="field-error" id="angebot-error">{{ new.message }}</p>{% endif %}
+    </div>
+  </form>
+  <p class="form-lead"><a href="/touren/neu?formular=1">Ohne Angebotsnummer: Stopps, Zeitfenster und Ladung im Formular erfassen</a></p>
+  {% else %}
+  {% if new.message %}<p class="form-lead">{{ new.message }}</p>{% endif %}
+  {% if new.offer %}
+  <div class="offer-summary" aria-label="Angebot aus dem Einzelabruf">
+    <p class="offer-title">Angebot <strong>{{ new.offer.number }}</strong> aus dem Einzelabruf – bitte Fahrzeug wählen und die Stopps prüfen</p>
+    <dl>
+      <div><dt>Beladung</dt><dd>{% if new.offer.pickup %}{{ new.offer.pickup }}{% else %}{{ unknown() }}{% endif %}{% if new.offer.pickup_window %} · {{ new.offer.pickup_window }}{% endif %}</dd></div>
+      <div><dt>Entladung</dt><dd>{% if new.offer.delivery %}{{ new.offer.delivery }}{% else %}{{ unknown() }}{% endif %}{% if new.offer.delivery_window %} · {{ new.offer.delivery_window }}{% endif %}</dd></div>
+      {% if new.offer.free_text %}<div><dt>Hinweis im Angebot</dt><dd class="offer-text">{{ new.offer.free_text }}</dd></div>{% endif %}
+    </dl>
+  </div>
+  {% endif %}
+  {% include "tour_form.html" %}
+  {% endif %}
+</section>
+{% elif form %}
+<section class="card form-card rise" aria-labelledby="tour-form-title">
+  <div class="form-head">
+    <h2 id="tour-form-title">{{ form.title }}</h2>
+    <span class="form-lead">Die Lücken werden neu berechnet; die bisherigen werden ersetzt.</span>
+  </div>
+  {% include "tour_form.html" %}
+</section>
+{% endif %}
+
+{{ load_failed(tours_section, reload_href) }}
+<div class="tours-layout">
+  <section class="tour-list" aria-label="Tourenliste">
+    {% for card in cards %}
+    <a class="tour-card rise{% if card.selected %} is-selected{% endif %}" href="/touren?tour={{ card.id }}{% if finished %}&amp;alle=1{% endif %}"{% if card.selected %} aria-current="true"{% endif %}>
+      <span class="tour-card-top">
+        <span class="plate-badge">{{ card.plate }}</span>
+        <span class="status-chip {{ card.status_css }}">{{ card.status }}</span>
+      </span>
+      <span class="tour-route">{{ card.route }}</span>
+      <span class="tour-span">{% if card.span %}{{ card.span }}{% else %}Zeiten unbekannt{% endif %}</span>
+      {% if card.progress is not none %}<progress class="tour-progress" max="100" value="{{ card.progress }}">{{ card.progress }} %</progress>{% endif %}
+      <span class="tour-hits{% if card.has_hits %} has-hits{% endif %}">{{ card.hits }}</span>
+    </a>
+    {% else %}
+    {% if tours_section.ok %}
+    <section class="card empty-card">
+      <h2>{% if finished %}Keine Haupttouren{% else %}Keine geplante Haupttour{% endif %}</h2>
+      <p>{% if rights.create %}Lege eine an: mit der Angebotsnummer oder im Formular.{% else %}Der Admin legt die Haupttouren an.{% endif %}</p>
+    </section>
+    {% endif %}
+    {% endfor %}
+
+    {{ load_failed(idle_section, reload_href) }}
+    {% for vehicle in idle %}
+    <article class="tour-card is-idle rise" aria-label="{{ vehicle.plate }} ohne Haupttour">
+      <span class="tour-card-top">
+        <span class="plate-badge">{{ vehicle.plate }}</span>
+        <span class="status-chip is-idle">ohne Haupttour</span>
+      </span>
+      <span class="tour-route">{% if vehicle.home %}Standort {{ place(vehicle.home) }}{% else %}Standort {{ unknown() }}{% endif %}</span>
+      <span class="tour-span">Kein bestätigter Auftrag. Die Umkreissuche um den Standort kommt mit Stufe 3.</span>
+      {% if rights.create %}<a class="link-btn" href="/touren/neu?formular=1&amp;fahrzeug={{ vehicle.id }}">{{ icon("plus", 16) }}Haupttour anlegen</a>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="card tour-detail rise" aria-label="Ausgewählte Haupttour">
+    {{ load_failed(detail_section, reload_href) }}
+    {% if detail %}
+    {% set planned = detail.row.status.value in ("AKTIV", "VOLL") %}
+    <div class="detail-head">
+      <div class="detail-title">
+        <span class="detail-sub">{{ detail.row.plate }} · {{ detail_vehicle }}</span>
+        <h2>{{ detail_card.route }}</h2>
+      </div>
+      <div class="chips">
+        <span class="status-chip {{ detail_card.status_css }}">{{ detail_card.status }}</span>
+        <span class="info-chip is-blue">Suchkorridor {{ "%g"|format(detail.settings.corridor_km) }} km</span>
+        <span class="info-chip">max. Umweg {{ "%g"|format(detail.settings.detour_km) }} km</span>
+      </div>
+    </div>
+
+    {{ tour_map_svg(map) }}
+
+    <div class="detail-cols">
+      <div class="detail-col">
+        <h3>Ablauf</h3>
+        <ol class="timeline">
+          {% for step in steps %}
+          <li class="step is-{{ step.state }}"><span class="step-dot" aria-hidden="true"></span>
+            <span class="step-text"><span class="step-title">{{ step.title }}</span>{% if step.sub %}<span class="step-sub">{{ step.sub }}</span>{% endif %}</span></li>
+          {% endfor %}
+        </ol>
+      </div>
+      <div class="detail-col">
+        <h3>Treffer entlang der Route</h3>
+        {% if hits %}
+        <ol class="hit-list">
+          {% for hit in hits %}
+          <li class="hit">
+            <span class="hit-number">{{ hit.number }}</span>
+            <span class="hit-text"><span class="hit-route">{{ hit.route }}</span><span class="hit-when">{% if hit.when %}{{ hit.when }}{% else %}Ladezeit unbekannt{% endif %}{% if hit.review %} · Prüffall{% endif %}</span></span>
+            <span class="hit-side"><span class="hit-price">{% if hit.price %}{{ hit.price }}{% else %}{{ unknown("Preis fehlt im Angebot") }}{% endif %}{% if hit.per_km %} · {{ hit.per_km }}{% endif %}</span><span class="status-chip {{ hit.status_css }}">{{ hit.status }}</span></span>
+          </li>
+          {% endfor %}
+        </ol>
+        {% if detail.hidden_hits %}<p class="empty-note">{{ detail.hidden_hits }} weitere Treffer folgen mit der Seite „Angebote“.</p>{% endif %}
+        {% else %}
+        <p class="no-hits">Noch keine Treffer – die Suche läuft weiter.</p>
+        {% endif %}
+        {% if detail.held_back and planned %}
+        {% if rights.more %}
+        <form class="control-form" method="post" action="/touren/{{ detail.row.id }}/steuerung">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="aktion" value="mehr">
+          <input type="hidden" name="aktion_token" value="{{ control_tokens[detail.row.id ~ ':mehr'] }}">
+          <button type="submit" class="btn btn-secondary">Mehr anzeigen</button>
+          <span class="control-note">noch {{ detail.held_back }} Treffer zurückgestellt; jeder Klick zeigt die nächsten nach Rang</span>
+        </form>
+        {% else %}
+        <p class="empty-note">{{ detail.held_back }} weitere Treffer zurückgestellt.</p>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="detail-cols">
+      <div class="detail-col">
+        <h3>Gesuchte Lücken</h3>
+        {% if gaps %}
+        <ul class="gap-list">
+          {% for gap in gaps %}
+          <li><span class="gap-title">{{ gap.title }} {{ gap.route }}</span><span class="gap-sub">{{ gap.when }} · {% if gap.searching %}Suche läuft{% else %}Suche abgebrochen bis zum Endpunkt{% endif %}</span>
+            {% set gap_action = "abbrechen" if gap.searching else "fortsetzen" %}
+            {% if planned and ((gap.searching and rights.stop) or (not gap.searching and rights.resume)) %}
+            <form class="gap-toggle" method="post" action="/touren/{{ detail.row.id }}/luecken/{{ gap.id }}/suche">
+              <input type="hidden" name="csrf_token" value="{{ csrf }}">
+              <input type="hidden" name="aktion" value="{{ gap_action }}">
+              <input type="hidden" name="aktion_token" value="{{ control_tokens[gap.id ~ ':' ~ gap_action] }}">
+              <button type="submit" class="btn btn-small btn-secondary">{% if gap.searching %}Suche abbrechen{% else %}Suche fortsetzen{% endif %}</button>
+            </form>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty-note">Keine offene Lücke{% if detail.row.status.value in ("AKTIV", "VOLL") %} – Rückfahrt ohne (weiteren) Auftrag gewählt, Fahrzeug ohne Heimatstandort, Zeiten unbekannt oder Lückentyp abgewählt{% endif %}.</p>
+        {% endif %}
+        {% if rights.change and detail.row.status.value in ("AKTIV", "VOLL") %}
+        <form class="gap-form" method="post" action="/touren/{{ detail.row.id }}/luecken">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          {% if gap_error %}<p class="field-error" role="alert">{{ gap_error }}</p>{% endif %}
+          <fieldset class="check-group">
+            <legend>Lückenauswahl dieser Tour</legend>
+            <label class="check"><input type="radio" name="auswahl" value="standard"{% if gaps_standard %} checked{% endif %}>Standard aus den Einstellungen</label>
+            <label class="check"><input type="radio" name="auswahl" value="eigene"{% if not gaps_standard %} checked{% endif %}>Eigene Auswahl:</label>
+            <div class="check-row">
+              {% for value, label, chosen, active in gap_choice %}
+              <label class="check"><input type="checkbox" name="luecke" value="{{ value }}"{% if chosen %} checked{% endif %}>{{ label }}{% if not active %} <span class="soon-inline">ab Stufe 3</span>{% endif %}</label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <button type="submit" class="btn btn-secondary">Lücken speichern</button>
+        </form>
+        {% endif %}
+        {% if rights.return_choice and detail.row.status.value in ("AKTIV", "VOLL") %}
+        <form class="gap-form" method="post" action="/touren/{{ detail.row.id }}/rueckfahrt">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <fieldset class="check-group">
+            <legend>Rückfahrt planen</legend>
+            {% for value, label, chosen in return_choice %}
+            <label class="check"><input type="radio" name="rueckfahrt" value="{{ value }}"{% if chosen %} checked{% endif %}>{{ label }}</label>
+            {% endfor %}
+          </fieldset>
+          <button type="submit" class="btn btn-secondary">Rückfahrt speichern</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="detail-col">
+        <h3>Tour</h3>
+        <dl class="tour-facts">
+          <div><dt>Angelegt über</dt><dd>{{ detail_source }}</dd></div>
+          <div><dt>Referenz</dt><dd>{% if detail.row.source_ref %}{{ detail.row.source_ref }}{% else %}–{% endif %}</dd></div>
+        </dl>
+        {% if planned %}
+        <div class="tour-actions">
+          {% if rights.search_now %}
+          <form method="post" action="/touren/{{ detail.row.id }}/steuerung">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="aktion" value="weiter-suchen">
+            <input type="hidden" name="aktion_token" value="{{ control_tokens[detail.row.id ~ ':weiter-suchen'] }}">
+            <button type="submit" class="btn btn-secondary"{% if detail.search_requested %} disabled{% endif %}>{{ icon("search", 16) }}Weiter suchen</button>
+          </form>
+          {% endif %}
+          {% if detail.row.status.value == "AKTIV" and rights.full %}
+          <form method="post" action="/touren/{{ detail.row.id }}/steuerung">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="aktion" value="voll">
+            <input type="hidden" name="aktion_token" value="{{ control_tokens[detail.row.id ~ ':voll'] }}">
+            <button type="submit" class="btn btn-secondary">Voll</button>
+          </form>
+          {% elif detail.row.status.value == "VOLL" and rights.takt %}
+          <form method="post" action="/touren/{{ detail.row.id }}/steuerung">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="aktion" value="takt">
+            <input type="hidden" name="aktion_token" value="{{ control_tokens[detail.row.id ~ ':takt'] }}">
+            <button type="submit" class="btn btn-secondary">Wieder im Takt suchen</button>
+          </form>
+          {% endif %}
+          {% if rights.change %}<a class="btn btn-secondary" href="/touren/{{ detail.row.id }}/aendern">{{ icon("edit", 16) }}Ändern</a>{% endif %}
+          {% if rights.cancel %}
+          <details class="confirm">
+            <summary class="btn btn-danger">Stornieren</summary>
+            <form method="post" action="/touren/{{ detail.row.id }}/stornieren" class="confirm-box">
+              <input type="hidden" name="csrf_token" value="{{ csrf }}">
+              <p>Tour stornieren? Die Suche entlang dieser Route endet, die offenen Lücken werden ersetzt.</p>
+              <button type="submit" class="btn btn-danger">Ja, stornieren</button>
+            </form>
+          </details>
+          {% endif %}
+        </div>
+        {% if detail.search_requested %}<p class="control-note">Suchlauf angestoßen – er startet beim nächsten Durchlauf des Workers.</p>{% elif detail.row.status.value == "VOLL" %}<p class="control-note">Voll gemeldet: kein Suchlauf im Takt. „Weiter suchen“ sucht einmal.</p>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% elif detail_section.ok and tours_section.ok %}
+    <div class="empty-detail">
+      <h2>Keine Tour ausgewählt</h2>
+      <p>Hier erscheinen Karte, Ablauf und Treffer der gewählten Haupttour.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+{% if toast %}
+<div class="toast" role="status">
+  <span class="toast-icon">{{ icon("check", 16) }}</span>{{ toast }}
+</div>
+{% endif %}
+{% endblock %}

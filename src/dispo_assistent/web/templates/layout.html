@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{#- Layout after mockup "Uebersicht": sidebar with "Disposition" and "Verwaltung",
+    page header; on phones a navigation bar at the bottom with "Übersicht", "Angebote" and "Mehr"
+    (J54, ARCHITECTURE 24.4, "Mobil-Uebersicht"). "Mehr" opens a sheet from below with the
+    other pages; it works without script (details/summary), and a tap on the dimmed page closes it.
+    Deviation: no "Telegram verbunden" box (J65); the count of open offers at "Angebote" shows on
+    the overview and the offers page, which load it anyway. -#}
+{% macro badge() -%}
+{% if open_offers is defined and open_offers %}<span class="nav-badge" aria-label="{{ open_offers }} offen">{{ open_offers }}</span>{% endif %}
+{%- endmacro %}
+{% macro nav_entry(item, css="nav-item") -%}
+{% if item.available -%}
+<a class="{{ css }}{% if item.href == path %} is-current{% endif %}" href="{{ item.href }}"{% if item.href == path %} aria-current="page"{% endif %}>{{ icon(item.icon) }}<span>{{ item.label }}</span>{% if item.href == "/angebote" %}{{ badge() }}{% endif %}</a>
+{%- else -%}
+<span class="{{ css }} is-disabled" aria-disabled="true">{{ icon(item.icon) }}<span>{{ item.label }}</span><span class="soon">folgt</span></span>
+{%- endif %}
+{%- endmacro %}
+{% macro sign_out_form(css) -%}
+<form class="{{ css }}" method="post" action="/abmelden">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <button type="submit" class="icon-btn" aria-label="Abmelden" title="Abmelden">{{ icon("logout") }}</button>
+</form>
+{%- endmacro %}
+{% block body %}
+<div class="app">
+  <nav class="sidebar" aria-label="Hauptnavigation">
+    <a class="brand" href="/">
+      <span class="brand-mark">{{ icon("truck", 22) }}</span>
+      <span class="brand-text"><span class="brand-name">Dispo-Assistent</span><span class="brand-sub">Frachtsuche und Planung</span></span>
+    </a>
+    {% for section in nav %}
+    <div class="nav-section">
+      <p class="nav-heading">{{ section.title }}</p>
+      {% for item in section.items %}{{ nav_entry(item) }}
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="sidebar-foot">
+      <div class="user">
+        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <span class="user-text"><span class="user-name">{{ principal.display_name }}</span><span class="user-state">angemeldet</span></span>
+        {{ sign_out_form("sign-out") }}
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    {% block main %}{% endblock %}
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navigation">
+    {% for item in bar_nav %}
+    <a class="bottom-item{% if item.href == path %} is-current{% endif %}" href="{{ item.href }}"{% if item.href == path %} aria-current="page"{% endif %}><span class="bar-icon">{{ icon(item.icon, 20) }}{% if item.href == "/angebote" %}{{ badge() }}{% endif %}</span><span>{{ item.label }}</span></a>
+    {% endfor %}
+    <details class="more" data-more>
+      <summary class="bottom-item"><span class="bar-icon">{{ icon("menu", 20) }}</span><span>Mehr</span></summary>
+      <div class="more-sheet">
+        <span class="sheet-handle" aria-hidden="true"></span>
+        <p class="more-hint">Weitere Bereiche · öffnen die Desktop-Ansicht</p>
+        {% for item in more_nav %}{{ nav_entry(item, "more-item") }}
+        {% endfor %}
+        <p class="more-user">Angemeldet als {{ principal.display_name }}</p>
+        <form class="more-sign-out" method="post" action="/abmelden">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <button type="submit" class="more-item is-sign-out">{{ icon("logout", 20) }}<span>Abmelden</span></button>
+        </form>
+      </div>
+    </details>
+  </nav>
+</div>
+{% endblock %}

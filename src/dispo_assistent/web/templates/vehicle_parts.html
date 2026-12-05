@@ -1,0 +1,83 @@
+{#- Building blocks of the vehicle page (mockup "Fahrzeuge"). No style attributes:
+    the Content-Security-Policy allows only the stylesheet (RULES.md rule 13). -#}
+
+{#- The drawings of the mockup: LKW mit Kran, Pritsche, Transporter. -#}
+{% macro vehicle_art(kind) -%}
+<svg class="vehicle-drawing" viewBox="0 0 240 120" width="240" height="120" aria-hidden="true" focusable="false">
+  <path class="road" d="M0 110H240" stroke="#9AA6B5" stroke-width="2" stroke-dasharray="14 6"></path>
+  <g class="drive" fill="none" stroke="#0E1A2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  {%- if kind == "kran" %}
+    <path d="M30 70h130v18H30z" fill="#FFFFFF"></path>
+    <path d="M160 46h30l16 20v22h-46z" fill="#FFFFFF"></path>
+    <path d="M170 52h16l10 13h-26z" fill="#CFE0FB"></path>
+    <path d="M150 70V48L82 30" stroke="#F28C28" stroke-width="5"></path>
+    <path d="M82 30v22" stroke="#F28C28"></path>
+    <path d="M77 52h10" stroke="#F28C28"></path>
+    <rect x="42" y="56" width="34" height="14" rx="2" fill="#FDEBD8"></rect>
+    <circle cx="58" cy="94" r="10" fill="#FFFFFF"></circle><circle cx="84" cy="94" r="10" fill="#FFFFFF"></circle><circle cx="182" cy="94" r="10" fill="#FFFFFF"></circle>
+  {%- elif kind == "transporter" %}
+    <path d="M50 38h96l22 22 16 6v22H50z" fill="#FFFFFF"></path>
+    <path d="M150 44h14l16 18h-30z" fill="#CFE0FB"></path>
+    <path d="M118 44v44"></path>
+    <path d="M60 56h46" stroke="#F28C28" stroke-width="5"></path>
+    <circle cx="80" cy="92" r="10" fill="#FFFFFF"></circle><circle cx="160" cy="92" r="10" fill="#FFFFFF"></circle>
+  {%- else %}
+    <path d="M20 62h142v26H20z" fill="#FFFFFF"></path>
+    <path d="M20 62v-6h142v6"></path>
+    <rect x="30" y="40" width="28" height="22" rx="2" fill="#F28C28" stroke="#0E1A2B"></rect>
+    <rect x="64" y="40" width="28" height="22" rx="2" fill="#F6B97A" stroke="#0E1A2B"></rect>
+    <rect x="98" y="46" width="28" height="16" rx="2" fill="#F28C28" stroke="#0E1A2B"></rect>
+    <path d="M162 42h30l16 22v24h-46z" fill="#FFFFFF"></path>
+    <path d="M172 48h16l10 14h-26z" fill="#CFE0FB"></path>
+    <circle cx="48" cy="94" r="10" fill="#FFFFFF"></circle><circle cx="74" cy="94" r="10" fill="#FFFFFF"></circle><circle cx="186" cy="94" r="10" fill="#FFFFFF"></circle>
+  {%- endif %}
+  </g>
+</svg>
+{%- endmacro %}
+
+{#- Message and hint below a field; the field points to them with aria-describedby. -#}
+{% macro described(name, errors, hint) -%}
+{%- if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% elif hint %} aria-describedby="{{ name }}-hint"{% endif -%}
+{%- endmacro %}
+
+{% macro notes(name, errors, hint) -%}
+{% if hint %}<p class="field-hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+{% if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro text_field(name, label, values, errors, hint=None, placeholder=None, inputmode=None, wide=False) -%}
+<div class="form-field{% if wide %} is-wide{% endif %}{% if errors.get(name) %} has-error{% endif %}">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input id="f-{{ name }}" class="field" type="text" name="{{ name }}" value="{{ values[name] }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %} autocomplete="off"{{ described(name, errors, hint) }}>
+  {{ notes(name, errors, hint) }}
+</div>
+{%- endmacro %}
+
+{% macro select_field(name, label, values, errors, options, empty=None, hint=None) -%}
+<div class="form-field{% if errors.get(name) %} has-error{% endif %}">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <select id="f-{{ name }}" class="field" name="{{ name }}"{{ described(name, errors, hint) }}>
+    {% if empty is not none %}<option value=""{% if values[name] == "" %} selected{% endif %}>{{ empty }}</option>{% endif %}
+    {% for value, text in options %}<option value="{{ value }}"{% if values[name] == value %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {{ notes(name, errors, hint) }}
+</div>
+{%- endmacro %}
+
+{#- Three-valued: "ja", "nein" or unknown (RULES.md rule 3); never a checkbox. -#}
+{% macro tri_field(name, label, values, errors) -%}
+{{ select_field(name, label, values, errors, [("ja", "ja"), ("nein", "nein")], empty="unbekannt") }}
+{%- endmacro %}
+
+{% macro check_group(name, legend, values, errors, options, hint=None) -%}
+<fieldset class="check-group{% if errors.get(name) %} has-error{% endif %}"{{ described(name, errors, hint) }}>
+  <legend>{{ legend }}</legend>
+  <div class="check-row">
+  {% for value, text in options %}
+    <label class="check"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if value|string in values[name] %} checked{% endif %}>{{ text }}</label>
+  {% endfor %}
+  </div>
+  {{ notes(name, errors, hint) }}
+</fieldset>
+{%- endmacro %}

@@ -1,0 +1,77 @@
+{#- Building blocks of the tour page (mockup "Touren"). No style attributes: the
+    Content-Security-Policy allows only the stylesheet (RULES.md rule 13). -#}
+{% from "vehicle_parts.html" import described, notes %}
+
+{#- A local date and time (Europe/Berlin); empty means unknown. -#}
+{% macro time_field(name, label, values, errors, hint=None) -%}
+<div class="form-field{% if errors.get(name) %} has-error{% endif %}">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input id="f-{{ name }}" class="field" type="datetime-local" name="{{ name }}" value="{{ values[name] }}"{{ described(name, errors, hint) }}>
+  {{ notes(name, errors, hint) }}
+</div>
+{%- endmacro %}
+
+{#- The map without map tiles (E2): route of the routing provider, gap lines with the corridor as a
+    band, stops, hits at their loading places, the tour's places by name, large cities for
+    orientation and a scale bar. The first view fits the tour; app.js adds zooming and moving:
+    every marker (.map-mark) sits at data-x/data-y and keeps its size, lines with data-stroke keep
+    their width, the corridor band keeps its width in km. Without script the map stays as drawn. -#}
+{% macro tour_map_svg(m) -%}
+<div class="map-wrap" data-map>
+  <div class="map-controls" role="group" aria-label="Karte zoomen" hidden>
+    <span class="map-hint">Mausrad oder Knöpfe zum Zoomen, Ziehen zum Verschieben</span>
+    <button type="button" class="map-button" data-zoom="out" aria-label="Herauszoomen" title="Herauszoomen">−</button>
+    <button type="button" class="map-button" data-zoom="in" aria-label="Hineinzoomen" title="Hineinzoomen">+</button>
+    <button type="button" class="map-button" data-zoom="reset" aria-label="Ganze Tour zeigen" title="Ganze Tour zeigen">⤢</button>
+  </div>
+  <div class="map-frame">
+  <svg class="tour-map" viewBox="0 0 {{ m.width }} {{ m.height }}" role="img" aria-label="{{ m.label }}" focusable="false" data-px-per-km="{{ m.px_per_km }}">
+    <defs><pattern id="map-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#1B2B44" stroke-width="1"></path></pattern></defs>
+    <rect x="{{ -m.width }}" y="{{ -m.height }}" width="{{ 3 * m.width }}" height="{{ 3 * m.height }}" fill="url(#map-grid)"></rect>
+    {% for c in m.cities %}<g class="map-mark" data-x="{{ c.x }}" data-y="{{ c.y }}" transform="translate({{ c.x }} {{ c.y }})"><circle r="4" fill="#3A4E6B"></circle><text x="{{ -8 if c.anchor == 'end' else 8 }}" y="4" text-anchor="{{ c.anchor }}" font-size="11" fill="#7F91A8">{{ c.name }}</text></g>
+    {% endfor %}
+    {% for d in m.corridors %}
+    <path d="{{ d }}" fill="none" stroke="#3B7BF0" stroke-opacity="0.22" stroke-width="{{ m.corridor_width }}" stroke-linecap="round" stroke-linejoin="round"></path>
+    {% endfor %}
+    {% if m.route %}
+    <path class="route-draw" d="{{ m.route }}" fill="none" stroke="#4C86F0" stroke-width="4" data-stroke="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"></path>
+    <path class="route-march" d="{{ m.route }}" fill="none" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.6" data-stroke="1.6" stroke-dasharray="5 13" data-dash="5 13"></path>
+    {% endif %}
+    {% for d in m.corridors %}
+    <path class="return-march" d="{{ d }}" fill="none" stroke="#F28C28" stroke-width="2" data-stroke="2" stroke-dasharray="6 8" data-dash="6 8" stroke-linecap="round"></path>
+    {% endfor %}
+    {% for s in m.stops %}
+    <g class="map-mark" data-x="{{ s.x }}" data-y="{{ s.y }}" transform="translate({{ s.x }} {{ s.y }})">
+    {% if s.kind == "start" %}<circle r="8" fill="#0E1A2B" stroke="#FFFFFF" stroke-width="3"></circle>
+    {% else %}<circle r="8" fill="#FFFFFF" stroke="#4C86F0" stroke-width="3"></circle>{% endif %}
+    </g>
+    {% endfor %}
+    {% for p in m.places %}<g class="map-mark" data-x="{{ p.x }}" data-y="{{ p.y }}" transform="translate({{ p.x }} {{ p.y }})"><text class="map-place" x="{{ -12 if p.anchor == 'end' else 12 }}" y="-10" text-anchor="{{ p.anchor }}" font-size="12" font-weight="600" fill="#E6ECF4" stroke="#0E1A2B" stroke-width="3" paint-order="stroke">{{ p.name }}</text></g>
+    {% endfor %}
+    {% for p in m.pins %}
+    <g class="map-mark" data-x="{{ p.x }}" data-y="{{ p.y }}" transform="translate({{ p.x }} {{ p.y }})">
+      <circle class="ping" r="9" fill="#F28C28"></circle>
+      <circle r="11" fill="#F28C28" stroke="#0E1A2B" stroke-width="2"></circle>
+      <text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#0E1A2B">{{ p.number }}</text>
+    </g>
+    {% endfor %}
+    {% if not m.route_known %}
+    <text class="map-note" x="{{ m.width / 2 }}" y="28" text-anchor="middle" font-size="13" fill="#E6ECF4">Route noch nicht berechnet – sie kommt mit dem nächsten Suchlauf</text>
+    {% endif %}
+  </svg>
+  {% if m.scale %}
+  <svg class="map-scale" viewBox="0 0 {{ m.width }} {{ m.height }}" aria-hidden="true" focusable="false">
+    <g transform="translate({{ m.width - 20 }} {{ m.height - 22 }})">
+      <path class="map-scale-line" d="M{{ -m.scale.px }} 4V12H0V4" fill="none" stroke="#E6ECF4" stroke-width="2"></path>
+      <text class="map-scale-text" y="-2" text-anchor="end" font-size="11" fill="#E6ECF4">{{ m.scale.text }}</text>
+    </g>
+  </svg>
+  {% endif %}
+  </div>
+  <ul class="map-legend">
+    <li><span class="key key-route"></span>Haupttour</li>
+    <li><span class="key key-corridor"></span>Rückfahrt mit Suchkorridor</li>
+    <li><span class="key key-hit"></span>Treffer (Ladeort)</li>
+  </ul>
+</div>
+{%- endmacro %}

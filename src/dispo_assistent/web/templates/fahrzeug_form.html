@@ -1,0 +1,73 @@
+{% from "vehicle_parts.html" import text_field, select_field, tri_field, check_group %}
+{#- The form of a new or a stored vehicle (mockup "Fahrzeuge", "Neues Fahrzeug").
+    Every field of DATA_MODEL 3.1; empty means unknown (RULES.md rule 3). -#}
+{% set v = form.values %}
+{% set e = form.errors %}
+<section class="card form-card rise" aria-labelledby="vehicle-form-title">
+  <h2 id="vehicle-form-title">{{ form.title }}</h2>
+  <p class="form-lead">Leere Felder bleiben „unbekannt“, nie 0 oder „nein“. Gewichte in kg und Maße in cm wie im Fahrzeugschein.</p>
+  {% if form_error %}<div class="form-error" role="alert"><p>{{ form_error }}</p></div>{% endif %}
+  <form class="vehicle-form" method="post" action="{{ form.action }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+
+    <fieldset class="form-section">
+      <legend>Fahrzeug</legend>
+      <div class="form-grid">
+        {{ text_field("plate", "Kennzeichen", v, e, placeholder="z. B. XX-TS 006") }}
+        {{ text_field("label", "Kurzbezeichnung", v, e, placeholder="z. B. TEST-06") }}
+        {{ select_field("vehicle_class", "Fahrzeugklasse", v, e, class_options, empty="Bitte wählen") }}
+        {{ select_field("body_type", "Aufbau", v, e, body_options, empty="unbekannt") }}
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Gewichte laut Fahrzeugschein (kg)</legend>
+      <div class="form-grid">
+        {{ text_field("tzgm_kg", "F.1 technisch zulässige Gesamtmasse", v, e, inputmode="numeric", placeholder="z. B. 3500") }}
+        {{ text_field("zgg_kg", "F.2 zulässiges Gesamtgewicht", v, e, inputmode="numeric") }}
+        {{ text_field("curb_weight_kg", "Leergewicht fahrbereit", v, e, inputmode="numeric") }}
+        {{ text_field("payload_kg", "Nutzlast", v, e, inputmode="numeric") }}
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Laderaum</legend>
+      <div class="form-grid">
+        {{ text_field("cargo_length_cm", "Innenlänge (cm)", v, e, inputmode="numeric") }}
+        {{ text_field("cargo_width_cm", "Innenbreite (cm)", v, e, inputmode="numeric") }}
+        {{ text_field("cargo_height_cm", "Innenhöhe (cm)", v, e, inputmode="numeric") }}
+        {{ text_field("loading_meters", "Lademeter", v, e, inputmode="decimal", placeholder="z. B. 4,2") }}
+        {{ text_field("pallet_capacity_euro", "Europaletten", v, e, inputmode="numeric") }}
+      </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Ausstattung</legend>
+      <div class="form-grid">
+        {{ tri_field("has_tail_lift", "Hebebühne", v, e) }}
+        {{ text_field("tail_lift_capacity_kg", "Tragkraft Hebebühne (kg)", v, e, inputmode="numeric") }}
+        {{ tri_field("has_loading_crane", "Ladekran", v, e) }}
+        {{ tri_field("side_loading", "Seitenbeladung", v, e) }}
+        {{ tri_field("adr_equipped", "ADR-Ausrüstung", v, e) }}
+      </div>
+      {{ check_group("equipment", "Weitere Ausstattung", v, e, equipment_options) }}
+    </fieldset>
+
+    <fieldset class="form-section">
+      <legend>Einsatz</legend>
+      <div class="form-grid">
+        {{ text_field("home_country", "Land des Standorts", v, e, hint="Zweistellig, z. B. DE") }}
+        {{ text_field("home_postal_code", "PLZ des Heimatstandorts", v, e, hint="Nur PLZ aus der PLZ-Tabelle; leer heißt unbekannt") }}
+        {{ text_field("home_city", "Ort", v, e, hint="Nur nötig, wenn zur PLZ mehrere Orte gehören") }}
+        {{ text_field("countries", "Erlaubte Länder", v, e, hint="Für Lade- und Entladeorte, z. B. DE, AT") }}
+      </div>
+      {{ check_group("working_days", "Einsatztage", v, e, weekdays, hint="Keine Auswahl: Standard aus den Einstellungen") }}
+      <label class="check check-strong"><input type="checkbox" name="is_active"{% if v.is_active %} checked{% endif %}>Aktiv – die Touren dieses Fahrzeugs werden gesucht</label>
+    </fieldset>
+
+    <div class="form-actions">
+      <a class="btn btn-secondary" href="/fahrzeuge">Abbrechen</a>
+      <button type="submit" class="btn btn-primary">Fahrzeug speichern</button>
+    </div>
+  </form>
+</section>

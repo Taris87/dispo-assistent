@@ -1,0 +1,23 @@
+{#- Building blocks for missing data (OPEN_QUESTIONS J70). -#}
+{% from "icons.html" import icon %}
+
+{#- Note in place of a part that could not be loaded; only then a reload symbol. -#}
+{% macro load_failed(section, reload_href) -%}
+{% if not section.ok -%}
+<div class="load-failed" role="status">
+  {{ icon("alert") }}
+  <p>{{ section.failed }}</p>
+  {{ reload(reload_href) }}
+</div>
+{%- endif %}
+{%- endmacro %}
+
+{#- The reload symbol: asks again for the same page. -#}
+{% macro reload(href) -%}
+<a class="reload" href="{{ href }}" aria-label="Erneut laden" title="Erneut laden">{{ icon("reload") }}</a>
+{%- endmacro %}
+
+{#- A value nobody has entered yet (None); asking again would not fill it. -#}
+{% macro unknown(hint=None) -%}
+<span class="unknown"{% if hint %} title="{{ hint }}"{% endif %}>unbekannt</span>
+{%- endmacro %}

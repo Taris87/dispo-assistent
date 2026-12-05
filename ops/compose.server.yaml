@@ -1,0 +1,14 @@
+# Server overlay for the VPS (WP 1.9), loaded by ops/deploy.sh after compose.yaml.
+#
+# Binds the internal API and the web app to 127.0.0.1 on the host, so /health, /ready and the
+# web app can be reached through an SSH tunnel (docs/OPERATIONS.md, OPEN_QUESTIONS I64, I66).
+# Each environment uses its own ports from its .env (API_HOST_PORT, WEB_HOST_PORT). Nothing
+# listens on a public interface, and the database stays inside the Compose network. A later
+# reverse proxy forwards only the web port, never the API (T8). Never use compose.override.yaml
+# on the server.
+
+services:
+  app:
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:?API_HOST_PORT missing in .env}:8000"
+      - "127.0.0.1:${WEB_HOST_PORT:?WEB_HOST_PORT missing in .env}:8001"

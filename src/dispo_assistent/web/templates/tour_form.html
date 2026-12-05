@@ -1,0 +1,60 @@
+{% from "vehicle_parts.html" import text_field, select_field %}
+{% from "tour_parts.html" import time_field %}
+{#- The form of a new or a stored main tour (mockup "Touren", "Neue Haupttour anlegen"):
+    one loading and one unloading stop, time windows and load (OPEN_QUESTIONS I77). Empty means
+    unknown (RULES.md rule 3). -#}
+{% set v = form.values %}
+{% set e = form.errors %}
+{% if form_error %}<div class="form-error" role="alert"><p>{{ form_error }}{% if e.get("stops") %} {{ e["stops"] }}{% endif %}</p></div>{% endif %}
+<form class="vehicle-form tour-form" method="post" action="{{ form.action }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="hidden" name="source" value="{{ v.source }}">
+
+  <fieldset class="form-section">
+    <legend>Auftrag</legend>
+    <div class="form-grid">
+      {{ select_field("vehicle_id", "Fahrzeug", v, e, form.vehicles, empty="Bitte wählen") }}
+      {{ text_field("source_ref", "Referenz", v, e, hint="Angebots- oder Auftragsnummer, optional", placeholder="optional") }}
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Beladung</legend>
+    <div class="form-grid">
+      {{ text_field("pickup_postal_code", "PLZ Beladeort", v, e, placeholder="z. B. 20095") }}
+      {{ text_field("pickup_city", "Ort", v, e, hint="Nur nötig, wenn zur PLZ mehrere Orte gehören") }}
+      {{ text_field("pickup_country", "Land", v, e, hint="Zweistellig, z. B. DE") }}
+    </div>
+    <div class="form-grid">
+      {{ time_field("pickup_from", "Beladung von", v, e) }}
+      {{ time_field("pickup_to", "Beladung bis", v, e) }}
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Entladung</legend>
+    <div class="form-grid">
+      {{ text_field("delivery_postal_code", "PLZ Entladeort", v, e, placeholder="z. B. 50667") }}
+      {{ text_field("delivery_city", "Ort", v, e, hint="Nur nötig, wenn zur PLZ mehrere Orte gehören") }}
+      {{ text_field("delivery_country", "Land", v, e, hint="Zweistellig, z. B. DE") }}
+    </div>
+    <div class="form-grid">
+      {{ time_field("delivery_from", "Entladung von", v, e) }}
+      {{ time_field("delivery_to", "Entladung bis", v, e) }}
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Ladung</legend>
+    <div class="form-grid">
+      {{ text_field("weight_kg", "Gewicht (kg)", v, e, inputmode="numeric", placeholder="z. B. 900") }}
+      {{ text_field("loading_meters", "Lademeter", v, e, inputmode="decimal", placeholder="z. B. 3,6") }}
+    </div>
+  </fieldset>
+
+  <p class="form-lead">Leere Felder bleiben „unbekannt“. Puffer nach der Entladung, Suchkorridor und Umweg kommen aus den Einstellungen.</p>
+  <div class="form-actions">
+    <a class="btn btn-secondary" href="/touren">Abbrechen</a>
+    <button type="submit" class="btn btn-primary">{{ form.submit }}</button>
+  </div>
+</form>

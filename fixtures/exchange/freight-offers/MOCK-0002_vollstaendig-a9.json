@@ -1,0 +1,58 @@
+{
+  "id": "MOCK-0002",
+  "creationDateTime": "2026-12-06T15:00:00Z",
+  "customer": {
+    "id": 900002,
+    "name": "TEST-Anbieter 02",
+    "taxId": "XX000000002"
+  },
+  "deeplink": "https://mock.exchange.test/freight/MOCK-0002",
+  "trackable": false,
+  "acceptQuotes": false,
+  "vehicleProperties": {
+    "body": [
+      "CURTAIN_SIDER",
+      "TAUTLINER"
+    ],
+    "type": [
+      "VEHICLE_UP_TO_3_5_T"
+    ]
+  },
+  "freightDescription": "TEST Kartons, 3 Paletten",
+  "loadingPlaces": [
+    {
+      "loadingType": "LOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Leipzig",
+        "country": "DE",
+        "postalCode": "04109",
+        "geocoded": false
+      },
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    },
+    {
+      "loadingType": "UNLOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Nürnberg",
+        "country": "DE",
+        "postalCode": "90402",
+        "geocoded": false
+      },
+      "startTime": "14:00",
+      "endTime": "18:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    }
+  ],
+  "length_m": 2.4,
+  "weight_t": 0.6,
+  "price": {
+    "amount": 420.0,
+    "currency": "EUR"
+  }
+}

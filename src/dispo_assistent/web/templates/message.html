@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% from "icons.html" import icon %}
+{#- A short message in place of a page: no right (403), not found (404); the way back only where
+    it leads somewhere. -#}
+{% block title %}{{ title }}{% endblock %}
+{% block main %}
+<section class="card message-card rise" role="status">
+  <span class="message-icon">{{ icon("alert", 24) }}</span>
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  {% if back_href %}<p><a class="btn btn-secondary" href="{{ back_href }}">{{ back_label }}</a></p>{% endif %}
+</section>
+{% endblock %}

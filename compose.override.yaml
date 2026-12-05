@@ -1,0 +1,17 @@
+# Development override, loaded automatically together with compose.yaml.
+# Never copy this file to the server: it publishes ports (on localhost only) and mounts the
+# source tree so code changes reach the container without a rebuild.
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  app:
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - ./src:/app/src:ro
+    environment:
+      PYTHONPATH: /app/src

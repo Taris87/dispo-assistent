@@ -1,0 +1,20 @@
+# Erfundene Haupttour (RULES.md Regel 5). Bezugstour der Mock-Angebote, siehe fixtures/exchange/README.md.
+# Zeiten sind Ortszeit Europe/Berlin in der Referenzwoche ab Montag, 07.12.2026 (D0);
+# der Seed verschiebt sie wie der Mock auf den heutigen Tag.
+label: T-02
+vehicle_plate: XX-TS 002
+stops:
+  - sequence: 1
+    stop_type: PICKUP
+    location: {country: DE, postal_code: "80331", city: München}
+    window_start: 2026-12-07T06:00:00
+    window_end: 2026-12-07T08:00:00
+    load_change_kg: 500
+    load_change_ldm: 2.00
+  - sequence: 2
+    stop_type: DELIVERY
+    location: {country: DE, postal_code: "10115", city: Berlin}
+    window_start: 2026-12-07T15:00:00
+    window_end: 2026-12-07T17:00:00
+    load_change_kg: -500
+    load_change_ldm: -2.00

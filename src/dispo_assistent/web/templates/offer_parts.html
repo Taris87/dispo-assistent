@@ -1,0 +1,88 @@
+{#- Building blocks of the overview and the offers page (mockup "Uebersicht",
+    "Angebote"). No style attributes: the Content-Security-Policy allows only the
+    stylesheet (RULES.md rule 13). Import "with context" for csrf, tokens and rights. -#}
+{% from "icons.html" import icon %}
+{% from "parts.html" import unknown %}
+
+{#- "Übernehme ich" and "Ablehnen" (J29, J30): one form for both pages, the same endpoint. The
+    action token is new for every drawing of the page and used up by the first decision. -#}
+{% macro decision_form(line, back, status=None, vehicle=None, size="") -%}
+{% if rights.take or rights.reject %}
+<form class="decision{% if size %} {{ size }}{% endif %}" method="post" action="/angebote/{{ line.id }}/entscheidung">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="hidden" name="aktion_token" value="{{ tokens[line.id|string] }}">
+  <input type="hidden" name="zurueck" value="{{ back }}">
+  {% if status %}<input type="hidden" name="status" value="{{ status.value }}">{% endif %}
+  {% if vehicle %}<input type="hidden" name="fahrzeug" value="{{ vehicle }}">{% endif %}
+  {% if rights.take %}<button type="submit" class="btn btn-primary" name="entscheidung" value="uebernehmen">Übernehme ich</button>{% endif %}
+  {% if rights.reject %}<button type="submit" class="btn btn-secondary" name="entscheidung" value="ablehnen">Ablehnen</button>{% endif %}
+</form>
+{% endif %}
+{%- endmacro %}
+
+{#- An order after "Übernehme ich" (J29, J44): "In Tour übernehmen" for the first provisional
+    order of its tour, "Zurückziehen" for the last one; one form and one action token each. -#}
+{% macro order_forms(line, detail, status=None, vehicle=None) -%}
+{% for form, allowed, label, css in (
+    ("in-tour", detail.can_confirm and rights.confirm, "In Tour übernehmen", "btn-primary"),
+    ("zurueckziehen", detail.can_withdraw and rights.withdraw, "Zurückziehen", "btn-secondary"),
+) %}
+{% if allowed %}
+<form class="decision is-large" method="post" action="/angebote/{{ line.id }}/entscheidung">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="hidden" name="aktion_token" value="{{ tokens[(line.id|string) ~ ':' ~ form] }}">
+  <input type="hidden" name="zurueck" value="angebote">
+  {% if status %}<input type="hidden" name="status" value="{{ status.value }}">{% endif %}
+  {% if vehicle %}<input type="hidden" name="fahrzeug" value="{{ vehicle }}">{% endif %}
+  <button type="submit" class="btn {{ css }}" name="entscheidung" value="{{ form }}">{{ label }}</button>
+</form>
+{% endif %}
+{% endfor %}
+{%- endmacro %}
+
+{#- After "Ablehnen" (J30, WP 2.6): first "Ausschließen?", then the optional reason. One form and
+    one action token per question; each button is the answer. The mockup has no such step: it
+    follows the decision forms. -#}
+{% macro rejection_forms(line, question, back, status=None, vehicle=None) -%}
+{% if question == "ausschluss" and rights.exclusion or question == "grund" and rights.reason %}
+<form class="decision question" method="post" action="/angebote/{{ line.id }}/entscheidung">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="hidden" name="aktion_token" value="{{ tokens[(line.id|string) ~ ':' ~ question] }}">
+  <input type="hidden" name="zurueck" value="{{ back }}">
+  {% if status %}<input type="hidden" name="status" value="{{ status.value }}">{% endif %}
+  {% if vehicle %}<input type="hidden" name="fahrzeug" value="{{ vehicle }}">{% endif %}
+  {% if question == "ausschluss" %}
+  <p class="question-title">Ausschließen?</p>
+  <div class="question-buttons">
+    {% if rights.exclude_tour %}<button type="submit" class="btn btn-secondary" name="entscheidung" value="nur-tour">Nur diese Tour</button>{% endif %}
+    {% if rights.exclude_all %}<button type="submit" class="btn btn-secondary" name="entscheidung" value="alle">Alle Fahrzeuge</button>{% endif %}
+    {% if rights.keep %}<button type="submit" class="btn btn-secondary" name="entscheidung" value="nein">Nein</button>{% endif %}
+  </div>
+  {% else %}
+  <input type="hidden" name="entscheidung" value="grund">
+  <p class="question-title">Grund der Ablehnung <span class="question-hint">(optional)</span></p>
+  <div class="question-buttons">
+    {% for value, label in (("preis", "Preis"), ("zeit", "Zeit"), ("strecke", "Strecke"), ("anbieter", "Anbieter"), ("sonstiges", "Sonstiges")) %}
+    <button type="submit" class="btn btn-secondary" name="grund" value="{{ value }}">{{ label }}</button>
+    {% endfor %}
+    <button type="submit" class="btn btn-secondary is-skip" name="grund" value="ohne">Überspringen</button>
+  </div>
+  {% endif %}
+</form>
+{% endif %}
+{%- endmacro %}
+
+{#- The traffic light of the total weight (J49, J74). -#}
+{% macro weight_chip(weight) -%}
+{% if weight %}<span class="weight-chip {{ weight.css }}"><span class="weight-dot" aria-hidden="true"></span>{{ weight.text }}</span>{% endif %}
+{%- endmacro %}
+
+{#- Status of an offer; a review case carries its own mark. -#}
+{% macro offer_status(line) -%}
+<span class="status-chip {{ line.status_css }}">{{ line.status }}</span>{% if line.review %} <span class="status-chip is-review">Prüffall</span>{% endif %}
+{%- endmacro %}
+
+{#- A value of the offer, or "unbekannt" where the offer says nothing (rule 3). -#}
+{% macro value(text, hint=None) -%}
+{% if text %}{{ text }}{% else %}{{ unknown(hint) }}{% endif %}
+{%- endmacro %}

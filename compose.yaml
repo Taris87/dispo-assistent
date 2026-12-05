@@ -1,0 +1,109 @@
+# Docker Compose for dispo-assistent (ARCHITECTURE 3.2, SECURITY 4.5).
+#
+# This base file describes the server shape: no published ports, non-root containers,
+# no-new-privileges, resource limits. `docker compose up` in a checkout also loads
+# compose.override.yaml (development: localhost ports, source mount). Values come from
+# ./.env, which is never committed; .env.example lists every variable.
+#
+# Roles (DATA_MODEL 8): the database owner POSTGRES_USER is the migrate role; the migration
+# creates dispo_assistent_app and dispo_assistent_ro with the passwords from .env. The app connects as
+# dispo_assistent_app only.
+
+name: dispo-assistent
+
+x-app-environment: &app-environment
+  APP_ENV: ${APP_ENV:-dev}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+psycopg://dispo_assistent_app:${DISPO_ASSISTENT_APP_PASSWORD:?DISPO_ASSISTENT_APP_PASSWORD missing in .env}@db:5432/${POSTGRES_DB:-dispo_assistent}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+  SEED_ADMIN_TELEGRAM_ID: ${SEED_ADMIN_TELEGRAM_ID:-}
+  ORS_API_KEY: ${ORS_API_KEY:-}
+  ORS_BASE_URL: ${ORS_BASE_URL:-https://api.heigit.org/openrouteservice}
+  EXCHANGE_PROVIDER: ${EXCHANGE_PROVIDER:-mock}
+  EXCHANGE_MAX_PAGES: ${EXCHANGE_MAX_PAGES:-5}
+  BOT_ENABLED: ${BOT_ENABLED:-false}
+  WORKER_ENABLED: ${WORKER_ENABLED:-true}
+  API_ENABLED: "true"
+  WORKER_TICK_SECONDS: ${WORKER_TICK_SECONDS:-30}
+  WORKER_STALE_SECONDS: ${WORKER_STALE_SECONDS:-600}
+  API_HOST: 0.0.0.0
+  API_PORT: "8000"
+  # Web app on its own port (OPEN_QUESTIONS I66); published only on 127.0.0.1 of the host.
+  WEB_ENABLED: ${WEB_ENABLED:-true}
+  WEB_HOST: 0.0.0.0
+  WEB_PORT: "8001"
+  WEB_SESSION_IDLE_MINUTES: ${WEB_SESSION_IDLE_MINUTES:-60}
+  WEB_SESSION_MAX_HOURS: ${WEB_SESSION_MAX_HOURS:-12}
+  WEB_LOGIN_MAX_FAILURES: ${WEB_LOGIN_MAX_FAILURES:-5}
+  WEB_LOGIN_LOCK_MINUTES: ${WEB_LOGIN_LOCK_MINUTES:-15}
+
+x-migrate-environment: &migrate-environment
+  <<: *app-environment
+  MIGRATE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dispo_assistent_migrate}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing in .env}@db:5432/${POSTGRES_DB:-dispo_assistent}
+  DISPO_ASSISTENT_APP_PASSWORD: ${DISPO_ASSISTENT_APP_PASSWORD:?DISPO_ASSISTENT_APP_PASSWORD missing in .env}
+  DISPO_ASSISTENT_RO_PASSWORD: ${DISPO_ASSISTENT_RO_PASSWORD:?DISPO_ASSISTENT_RO_PASSWORD missing in .env}
+
+x-build: &build
+  context: .
+  dockerfile: docker/Dockerfile
+
+services:
+  db:
+    image: postgis/postgis:16-3.5@sha256:94146ac37bc61e2322f88016056c5920729cb8c64c8542ed590af8fc2abdac07
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dispo_assistent_migrate}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-dispo_assistent}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP, not the Unix socket: on the first start the image initialises the database with
+      # a temporary server that listens only on the socket; "healthy" must mean that the real
+      # server accepts the connections of migrate and app.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "1.0"
+
+  migrate:
+    build: *build
+    image: dispo-assistent:${APP_VERSION:-dev}
+    command: ["sh", "-c", "alembic upgrade head && python -m dispo_assistent.bootstrap"]
+    environment: *migrate-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+
+  app:
+    build: *build
+    image: dispo-assistent:${APP_VERSION:-dev}
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "1.0"
+
+volumes:
+  db-data:

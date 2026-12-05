@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import reload %}
+{#- Shown instead of a page when it cannot be built at all (database away, unexpected error);
+    never with technical details (OPEN_QUESTIONS J70). -#}
+{% block title %}{{ title }}{% endblock %}
+{% block body_class %}page-unavailable{% endblock %}
+{% block body %}
+<main class="unavailable">
+  <div class="unavailable-card" role="status">
+    <span class="unavailable-icon">{{ icon("alert", 28) }}</span>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <p class="unavailable-action">{{ reload(reload_href) }}<span>Erneut laden</span></p>
+  </div>
+</main>
+{% endblock %}

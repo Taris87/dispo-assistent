@@ -1,0 +1,20 @@
+# gitleaks configuration for dispo-assistent: default rules plus a local path allowlist.
+# scripts/check.py and the pre-commit hook pass this file explicitly with --config.
+title = "dispo-assistent"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local tooling output, virtual environments and the local .env are not part of the repository"
+# Paths may be relative (git scans) or absolute with either separator (dir scans on Windows).
+paths = [
+  '''(^|[\\/])\.venv[\\/]''',
+  '''(^|[\\/])\.mypy_cache[\\/]''',
+  '''(^|[\\/])\.ruff_cache[\\/]''',
+  '''(^|[\\/])\.pytest_cache[\\/]''',
+  '''(^|[\\/])\.hypothesis[\\/]''',
+  '''(^|[\\/])htmlcov[\\/]''',
+  '''(^|[\\/])\.git[\\/]''',
+  '''(^|[\\/])\.env$''',
+]

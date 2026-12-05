@@ -1,0 +1,29 @@
+# Erfundenes Testfahrzeug (RULES.md Regel 5). Kein echtes Fahrzeug.
+# Absichtlich unvollstaendig: Nutzlast und Hebebuehne sind unbekannt (null), damit Prueffaelle entstehen.
+plate: XX-TS 002
+label: TEST-02
+vehicle_class: VAN
+body_type: CURTAIN
+tzgm_kg: 3500
+zgg_kg: null
+curb_weight_kg: null
+payload_kg: null
+cargo_length_cm: 400
+cargo_width_cm: 200
+cargo_height_cm: 200
+loading_meters: 4.00
+pallet_capacity_euro: 8
+has_tail_lift: null
+tail_lift_capacity_kg: null
+side_loading: true
+has_loading_crane: false
+adr_equipped: null
+equipment: [STRAPS]
+home_location:
+  country: DE
+  postal_code: "80331"
+  city: München
+  precision: POSTAL_CODE
+countries: [DE]
+working_days: null
+is_active: true

@@ -1,0 +1,31 @@
+# Secrets: only .env.example is tracked
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Tooling caches and reports
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Editors and local tool settings
+.idea/
+.vscode/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store

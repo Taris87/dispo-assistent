@@ -1,0 +1,58 @@
+{
+  "id": "MOCK-0012",
+  "creationDateTime": "2026-12-06T15:00:00Z",
+  "customer": {
+    "id": 900012,
+    "name": "TEST-Anbieter 12",
+    "taxId": "XX000000012"
+  },
+  "deeplink": "https://mock.exchange.test/freight/MOCK-0012",
+  "trackable": false,
+  "acceptQuotes": false,
+  "vehicleProperties": {
+    "body": [
+      "BOX",
+      "CURTAIN_SIDER"
+    ],
+    "type": [
+      "VEHICLE_UP_TO_3_5_T"
+    ]
+  },
+  "freightDescription": "TEST Stückgut, 2 Paletten",
+  "loadingPlaces": [
+    {
+      "loadingType": "LOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Bremen",
+        "country": "DE",
+        "postalCode": "28195",
+        "geocoded": false
+      },
+      "startTime": "08:00",
+      "endTime": "12:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    },
+    {
+      "loadingType": "UNLOADING",
+      "address": {
+        "objectType": "address",
+        "city": "Dortmund",
+        "country": "DE",
+        "postalCode": "44135",
+        "geocoded": false
+      },
+      "startTime": "14:00",
+      "endTime": "18:00",
+      "earliestLoadingDate": "2026-12-08",
+      "latestLoadingDate": "2026-12-08"
+    }
+  ],
+  "length_m": 3.2,
+  "weight_t": 0.8,
+  "price": {
+    "amount": 360.0,
+    "currency": "EUR"
+  }
+}

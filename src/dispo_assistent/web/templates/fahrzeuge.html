@@ -1,0 +1,100 @@
+{% extends "layout.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import load_failed, unknown %}
+{% from "vehicle_parts.html" import vehicle_art %}
+{#- Vehicles after mockup "Fahrzeuge": header with "Fahrzeug anlegen", the form above
+    the list, filter by class, a card per vehicle with switch, a note after each change.
+    Deviations (WP 2.2 report): no Telegram topic (J65); the form has every field of DATA_MODEL 3.1
+    with "unbekannt"; the filter uses the vehicle classes of the data model; F.1 and the unknown
+    decision-relevant values are on the card; "Ändern" opens the form of the vehicle. -#}
+{% block title %}Fahrzeuge{% endblock %}
+{% block main %}
+<header class="page-head">
+  <div class="page-title">
+    <h1>Fahrzeuge</h1>
+    <p class="page-sub">Fuhrpark pflegen – was niemand eingetragen hat, steht als „unbekannt“ da und macht Treffer zu Prüffällen</p>
+  </div>
+  {% if rights.create %}
+  <a class="btn btn-primary" href="/fahrzeuge/neu">{{ icon("plus") }}Fahrzeug anlegen</a>
+  {% endif %}
+</header>
+
+{% if form %}{% include "fahrzeug_form.html" %}{% endif %}
+
+{{ load_failed(vehicles_section, reload_href) }}
+{% if vehicles_section.ok %}
+<nav class="segmented" aria-label="Nach Fahrzeugklasse filtern">
+  {% for link in filters %}<a class="segment{% if link.active %} is-active{% endif %}" href="{{ link.href }}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }} · {{ link.count }}</a>
+  {% endfor %}
+</nav>
+{{ load_failed(tours_section, reload_href) }}
+
+{% if cards %}
+<div class="vehicle-grid">
+  {% for card in cards %}
+  <article class="vehicle-card rise lift{% if not card.is_active %} is-inactive{% endif %}" aria-label="Fahrzeug {{ card.plate }}">
+    <div class="vehicle-art art-{{ card.kind }}">
+      {{ vehicle_art(card.kind) }}
+      <span class="vehicle-status{% if card.is_active %} is-active{% endif %}">{{ card.status }}</span>
+    </div>
+    <div class="vehicle-body">
+      <div class="vehicle-top">
+        <span class="plate"><span class="plate-country">D</span><span class="plate-text">{{ card.plate }}</span></span>
+        {% if rights.change %}
+        <form class="switch-form" method="post" action="/fahrzeuge/{{ card.id }}/aktiv">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <input type="hidden" name="aktiv" value="{{ 'nein' if card.is_active else 'ja' }}">
+          {% if klasse %}<input type="hidden" name="klasse" value="{{ klasse }}">{% endif %}
+          <button type="submit" class="switch" role="switch" aria-checked="{{ 'true' if card.is_active else 'false' }}" aria-label="Fahrzeug {{ card.plate }} aktiv" title="{{ 'Deaktivieren' if card.is_active else 'Aktivieren' }}"><span class="switch-track"><span class="switch-knob"></span></span></button>
+        </form>
+        {% else %}
+        <span class="switch is-static" role="switch" aria-checked="{{ 'true' if card.is_active else 'false' }}" aria-disabled="true" aria-label="Fahrzeug {{ card.plate }} aktiv"><span class="switch-track"><span class="switch-knob"></span></span></span>
+        {% endif %}
+      </div>
+      <div class="vehicle-name">
+        <span class="vehicle-type">{{ card.class_label }}{% if card.body_label %} · {{ card.body_label }}{% endif %}</span>
+        <span class="vehicle-now">{% if card.label %}{{ card.label }}{% if card.tours %} · {% endif %}{% endif %}{% if card.tours %}{{ card.tours }}{% endif %}</span>
+      </div>
+      <div class="vehicle-stats">
+        {% for label, value, hint in [
+          ("Nutzlast", card.payload, "Nutzlast fehlt: Treffer werden zu Prüffällen"),
+          ("F.1", card.tzgm, "F.1 aus dem Fahrzeugschein fehlt: bestimmt Routing und Maut"),
+          ("Lademeter", card.loading_meters, "Lademeter fehlen"),
+          ("Standort", card.home, "Heimatstandort fehlt"),
+        ] %}
+        <span class="stat"><span class="stat-label">{{ label }}</span>
+          {% if value %}<span class="stat-value">{{ value }}</span>{% else %}{{ unknown(hint) }}{% endif %}</span>
+        {% endfor %}
+      </div>
+      {% if card.equipment %}
+      <ul class="chips-list" aria-label="Ausstattung">
+        {% for item in card.equipment %}<li class="tag">{{ item }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if card.unknown %}
+      <p class="vehicle-unknown"><span class="unknown">unbekannt</span> {{ card.unknown|join(" · ") }}</p>
+      {% endif %}
+      <div class="vehicle-foot">
+        <span>{{ card.working_days }} · {{ card.countries }}</span>
+        {% if rights.change %}<a class="link-btn" href="/fahrzeuge/{{ card.id }}">{{ icon("edit", 16) }}Ändern</a>{% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% elif total == 0 %}
+<section class="card empty-card">
+  <h2>Noch keine Fahrzeuge</h2>
+  <p>{% if rights.create %}Lege das erste Fahrzeug mit „Fahrzeug anlegen“ an.{% else %}Der Admin legt die Fahrzeuge an.{% endif %}</p>
+</section>
+{% else %}
+<p class="empty-note">Keine Fahrzeuge in dieser Klasse.</p>
+{% endif %}
+{% endif %}
+
+{% if toast %}
+<div class="toast" role="status">
+  <span class="toast-icon">{{ icon("check", 16) }}</span>{{ toast }}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+# Erfundenes Testfahrzeug (RULES.md Regel 5). Kein echtes Fahrzeug.
+plate: XX-TS 001
+label: TEST-01
+vehicle_class: VAN
+body_type: BOX
+tzgm_kg: 3500
+zgg_kg: 3500
+curb_weight_kg: 2400
+payload_kg: 1100
+cargo_length_cm: 420
+cargo_width_cm: 210
+cargo_height_cm: 220
+loading_meters: 4.20
+pallet_capacity_euro: 10
+has_tail_lift: true
+tail_lift_capacity_kg: 750
+side_loading: false
+has_loading_crane: false
+adr_equipped: false
+equipment: [TAIL_LIFT, STRAPS, HAND_TRUCK]
+home_location:
+  country: DE
+  postal_code: "20095"
+  city: Hamburg
+  precision: POSTAL_CODE
+countries: [DE]
+working_days: null
+is_active: true

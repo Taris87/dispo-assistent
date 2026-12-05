@@ -1,0 +1,169 @@
+{% extends "layout.html" %}
+{% from "icons.html" import icon %}
+{% from "parts.html" import load_failed, unknown %}
+{% from "offer_parts.html" import decision_form, offer_status, order_forms, rejection_forms, value, weight_chip with context %}
+{#- Offers after mockup "Angebote": status filters and vehicle, the list on the left,
+    the selected offer on the right with check and calculation. Deviations (WP 2.4 report): statuses
+    and decisions after DATA_MODEL 5.2, J29, J30 ("Neu", "Übernommen", "In Tour", "Abgelehnt",
+    "Abgelaufen"); revenue per km instead of the surplus, the calculation without diesel, toll and
+    surplus (stage 5); sorted by status and rank; the check lists the reason codes; the deep link
+    to the exchange and the note of the offer are added; no "Beispieldaten" chip.
+    Phone and tablet (WP 2.9, "Mobil-Angebote"): the list as cards, the filters wrap instead
+    of scrolling sideways; a picked offer (?angebot=) opens as a sheet from below over the list,
+    with a way back to the same filters and the card ("is-picked", app.css). Without a picked offer
+    the PC shows the first one beside the list and a phone shows the list alone. -#}
+{% block title %}Angebote{% endblock %}
+{% block main %}
+<div class="offers-head">
+<header class="page-head">
+  <div class="page-title">
+    <h1>Angebote</h1>
+    <p class="page-sub">Treffer und Prüffälle aus der Frachtsuche entlang der Lücken der Haupttouren · sortiert nach Status und Rang</p>
+  </div>
+  {% if search_line %}
+  <div class="head-actions"><span class="state-chip"><span class="pulse-dot" aria-hidden="true"></span>{{ search_line }}</span></div>
+  {% endif %}
+</header>
+
+<div class="filter-bar rise">
+  <nav class="segmented" aria-label="Nach Status filtern">
+    {% for pill in pills %}
+    <a class="segment{% if pill.active %} is-active{% endif %}" href="{{ pill_href(pill.value) }}"{% if pill.active %} aria-current="true"{% endif %}>{{ pill.label }}<span class="segment-count">{{ pill.count }}</span></a>
+    {% endfor %}
+  </nav>
+  <form class="vehicle-filter" method="get" action="/angebote">
+    {% if status.value != "alle" %}<input type="hidden" name="status" value="{{ status.value }}">{% endif %}
+    <label for="f-fahrzeug">Fahrzeug</label>
+    <select id="f-fahrzeug" class="field" name="fahrzeug" data-autosubmit>
+      <option value="">Alle Fahrzeuge</option>
+      {% for id, label, chosen_vehicle in vehicle_options %}<option value="{{ id }}"{% if chosen_vehicle %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary" data-autosubmit-button>Filtern</button>
+  </form>
+</div>
+</div>
+{{ load_failed(vehicles_section, reload_href) }}
+
+<div class="offers-layout">
+  <section class="card offer-list rise delay-1" aria-label="Angebotsliste">
+    {{ load_failed(offers_section, reload_href) }}
+    {% if lines %}
+    <div class="offer-table">
+      <div class="offer-row is-head" aria-hidden="true">
+        <span>Status</span><span>Strecke</span><span>Fahrzeug</span><span>Zeitfenster</span><span>Umweg</span><span>Preis</span><span>Erlös je km</span>
+      </div>
+      {% for line in lines %}
+      <a class="offer-row{% if line.id == chosen %} is-selected{% if not picked %} is-first{% endif %}{% endif %}" id="angebot-{{ line.id }}" href="{{ href(status, vehicle, line.id) }}"{% if line.id == chosen %} aria-current="true"{% endif %}>
+        <span class="offer-status">{{ offer_status(line) }}</span>
+        <span class="offer-route"><span class="offer-title">{{ line.route }}</span><span class="offer-load">{{ value(line.load) }}</span>{{ weight_chip(line.weight) }}</span>
+        <span class="offer-when">{{ value(line.when) }}</span>
+        <span class="offer-facts">
+          <span class="offer-plate">{{ line.plate }}</span>
+          <span class="offer-km"><span class="offer-km-label">{{ line.distance_label }}</span> {{ value(line.distance) }}</span>
+          <span class="offer-price"><span class="offer-price-label">Preis</span> {{ value(line.price) }}</span>
+        </span>
+        <span class="offer-perkm"><span>{{ value(line.per_km) }}</span><span class="offer-perkm-label">Erlös je km</span><span class="meter m{{ line.per_km_level }}" aria-hidden="true"></span></span>
+      </a>
+      {% endfor %}
+    </div>
+    {% if more %}<p class="empty-note">{{ more }} weitere Angebote in diesem Filter werden nicht angezeigt; bitte enger filtern.</p>{% endif %}
+    {% elif offers_section.ok %}
+    <p class="empty-list">Keine Angebote in diesem Filter.</p>
+    {% endif %}
+  </section>
+
+  {% if picked %}<a class="sheet-backdrop" href="{{ close_href }}" aria-hidden="true" tabindex="-1"></a>{% endif %}
+  <aside class="card offer-detail rise delay-2{% if picked %} is-picked{% endif %}" aria-label="Angebotsdetails">
+    {% if picked %}
+    <span class="sheet-handle" aria-hidden="true"></span>
+    <a class="sheet-close" href="{{ close_href }}" aria-label="Schließen" title="Schließen">{{ icon("close", 18) }}</a>
+    {% endif %}
+    {{ load_failed(detail_section, reload_href) }}
+    {% if detail %}
+    {% set line = detail.line %}
+    <div class="detail-head">
+      <div class="detail-title">
+        <span class="detail-sub">Frachtbörse · Angebot {% if detail.ref %}{{ detail.ref }}{% else %}{{ unknown() }}{% endif %}</span>
+        <h2 tabindex="-1" data-sheet-focus>{{ line.route }}</h2>
+        <span class="detail-sub">{{ value(line.load) }}</span>
+      </div>
+      <div class="chips">{{ offer_status(line) }}</div>
+    </div>
+
+    <svg class="offer-schema" viewBox="0 0 320 130" role="img" aria-label="Schema: Lücke und Angebot entlang der Route" focusable="false">
+      <path d="M24 104 C 90 96, 120 70, 170 58 S 260 30, 296 26" fill="none" stroke="#0E1A2B" stroke-opacity="0.12" stroke-width="26" stroke-linecap="round"></path>
+      <path class="route-draw-dark" d="M24 104 C 90 96, 120 70, 170 58 S 260 30, 296 26" fill="none" stroke="#0E1A2B" stroke-width="3" stroke-linecap="round" pathLength="1000"></path>
+      <path class="return-march" d="M296 26 C 250 52, 210 72, 150 86 S 70 108, 40 116" fill="none" stroke="#F28C28" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round"></path>
+      <circle cx="24" cy="104" r="6" fill="#FFFFFF" stroke="#0E1A2B" stroke-width="3"></circle>
+      <circle cx="296" cy="26" r="7" fill="#F28C28" stroke="#FFFFFF" stroke-width="2"></circle>
+      <circle cx="40" cy="116" r="6" fill="#F28C28"></circle>
+      <text x="300" y="16" text-anchor="end" font-size="11" font-weight="600" fill="#8A4200">Ladung</text>
+      <text x="52" y="124" font-size="11" font-weight="600" fill="#8A4200">Ziel</text>
+      <text x="36" y="92" font-size="10" fill="#5B6778">{{ detail.gap }}</text>
+    </svg>
+
+    <dl class="detail-facts">
+      <div><dt>Fahrzeug</dt><dd>{{ detail.vehicle }}</dd></div>
+      <div><dt>Beladung</dt><dd>{{ value(line.when, "Ladezeit fehlt im Angebot") }}</dd></div>
+      <div><dt>Entladung</dt><dd>{{ value(detail.delivery_when, "Lieferzeit fehlt im Angebot") }}</dd></div>
+      {% if line.weight %}<div><dt>Gewicht</dt><dd>{{ weight_chip(line.weight) }}</dd></div>{% endif %}
+    </dl>
+
+    {% if detail.checks %}
+    <div class="check-block">
+      <h3>Prüfung</h3>
+      <ul class="check-list">
+        {% for check in detail.checks %}
+        <li class="check-item is-{{ check.kind }}"><span class="check-icon" aria-hidden="true">{% if check.kind == "ok" %}✓{% elif check.kind == "warn" %}!{% else %}i{% endif %}</span><span>{{ check.text }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="calc">
+      <h3>Kalkulation</h3>
+      <div class="calc-row"><span>Frachtpreis laut Angebot</span><strong>{{ value(detail.price, "Preis fehlt im Angebot") }}</strong></div>
+      <div class="calc-row is-muted"><span>Lastfahrt</span><span>{{ value(detail.loaded) }}</span></div>
+      {% if detail.detour is not none or line.distance_label == "Umweg" %}<div class="calc-row is-muted"><span>Umweg</span><span>{{ value(detail.detour) }}</span></div>{% endif %}
+      <div class="calc-row is-muted"><span>Anfahrt ab {{ detail.approach_from }}</span><span>{{ value(detail.approach) }}</span></div>
+      <div class="calc-line"></div>
+      <div class="calc-row is-total"><span>Erlös je km</span><span class="calc-value">{{ value(detail.per_km) }}</span></div>
+      <p class="calc-note">Kosten und Überschuss folgen mit Stufe 5.{% if detail.routing %} Strecken: {{ detail.routing }}.{% endif %}</p>
+    </div>
+
+    {% if detail.free_text %}
+    <div class="offer-note"><h3>Hinweis im Angebot</h3><p class="offer-text">{{ detail.free_text }}</p></div>
+    {% endif %}
+
+    {% if line.open %}
+    {{ decision_form(line, "angebote", status, vehicle, "is-large") }}
+    {% elif detail.order_note %}
+    <p class="taken-note">{{ detail.order_note }}</p>
+    {{ order_forms(line, detail, status, vehicle) }}
+    {% elif detail.rejection_note %}
+    <p class="taken-note">{{ detail.rejection_note }}</p>
+    {% endif %}
+    {{ rejection_forms(line, detail.question, "angebote", status, vehicle) }}
+    {% if detail.deep_link %}
+    <a class="btn btn-secondary btn-block" href="{{ detail.deep_link }}" target="_blank" rel="noopener noreferrer">{{ icon("external", 16) }}In der Frachtbörse öffnen</a>
+    {% endif %}
+    {% elif picked and detail_section.ok %}
+    <div class="empty-detail">
+      <h2 tabindex="-1" data-sheet-focus>{{ not_found_title }}</h2>
+      <p>{{ not_found_text }}</p>
+    </div>
+    {% elif detail_section.ok and offers_section.ok %}
+    <div class="empty-detail">
+      <h2>Kein Angebot ausgewählt</h2>
+      <p>Hier erscheinen Prüfung, Kalkulation und die Entscheidung zum gewählten Angebot.</p>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+
+{% if toast %}
+<div class="toast" role="status">
+  <span class="toast-icon">{{ icon("check", 16) }}</span>{{ toast }}
+</div>
+{% endif %}
+{% endblock %}
